@@ -1,0 +1,699 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Liquid Glass tokens
+   ============================================================ */
+:root {
+  --lg-ink: #0B3D22;
+  --lg-ink-neutral: #111827;
+  --lg-muted: #4B5563;
+  --lg-brand: 22 101 52;
+  --lg-blur-ctl: 14px;
+  --lg-blur-bar: 22px;
+  --lg-sat: 180%;
+  --lg-ease: cubic-bezier(.2, .8, .2, 1);
+  --lg-dur: 220ms;
+  --lg-rim-hi: rgb(255 255 255 / .9);
+  --lg-rim-lo: rgb(255 255 255 / .45);
+  --lg-hairline: rgb(15 23 42 / .06);
+  --lg-lift: 0 10px 28px rgb(15 23 42 / .10);
+  --lg-lift-sm: 0 4px 14px rgb(15 23 42 / .06);
+  --lg-pill: 9999px;
+  --lg-content: rgb(255 255 255 / .78);
+  --lg-radius-modal: 28px;
+}
+
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+    background-color: #F5F7F6;
+    color: #111827;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", "Inter", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Visible focus everywhere. !important is deliberate: ~50 elements carry
+     Tailwind's `focus:outline-none`, which otherwise beats this selector. */
+  :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+    outline: 2px solid rgb(var(--lg-brand)) !important;
+    outline-offset: 2px !important;
+  }
+
+  ::selection {
+    background: rgb(var(--lg-brand) / .18);
+    color: var(--lg-ink);
+  }
+}
+
+@layer utilities {
+  /* ============================================================
+     Background: the colour that makes glass read as glass
+     ============================================================ */
+  .lg-backdrop {
+    background:
+      radial-gradient(38rem 32rem at 8% 0%, rgb(167 211 189 / .55), transparent 62%),
+      radial-gradient(34rem 30rem at 96% 16%, rgb(178 216 220 / .50), transparent 64%),
+      radial-gradient(30rem 26rem at 20% 100%, rgb(244 226 190 / .48), transparent 68%),
+      radial-gradient(42rem 28rem at 54% 46%, rgb(226 240 230 / .60), transparent 70%),
+      #F5F7F6;
+  }
+
+  .lg-hills {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 32vh;
+    max-height: 320px;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320' preserveAspectRatio='none'%3E%3Cpath fill='%23166534' fill-opacity='0.10' d='M0 208c150-46 280-8 430-30s290-92 470-64 300 78 400 66 90-8 140-16v156H0z'/%3E%3Cpath fill='%2314532D' fill-opacity='0.07' d='M0 258c170-34 330-16 520 6s330-52 520-34 260 44 400 34v56H0z'/%3E%3C/svg%3E");
+  }
+
+  /* ============================================================
+     Layer B - content glass-lite (no backdrop-filter: these are
+     repeated list surfaces, see the performance gate)
+     ============================================================ */
+  .glass-card,
+  .glass-elevated {
+    background: var(--lg-content);
+    border: 1px solid rgb(255 255 255 / .70);
+    box-shadow:
+      inset 1px 1px 1px var(--lg-rim-hi),
+      inset -1px -1px 1px rgb(255 255 255 / .38),
+      inset 0 0 0 1px rgb(15 23 42 / .035),
+      0 12px 30px rgb(15 23 42 / .07);
+  }
+
+  .glass-elevated {
+    background: rgb(255 255 255 / .84);
+    border-color: rgb(255 255 255 / .78);
+    box-shadow:
+      inset 1px 1px 1px rgb(255 255 255 / .96),
+      inset -1px -1px 1px rgb(255 255 255 / .45),
+      inset 0 0 0 1px rgb(15 23 42 / .04),
+      0 18px 42px rgb(15 23 42 / .09);
+  }
+
+  /* ============================================================
+     Layer A - clear Liquid Glass controls
+     ============================================================ */
+  .glass-control,
+  .glass-btn-secondary {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(145deg, rgb(255 255 255 / .62), rgb(255 255 255 / .22));
+    border: 1px solid rgb(255 255 255 / .50);
+    box-shadow:
+      inset 1.5px 1.5px 1px var(--lg-rim-hi),
+      inset -1px -1px 1px var(--lg-rim-lo),
+      inset 0 0 18px rgb(255 255 255 / .18),
+      0 0 0 1px var(--lg-hairline),
+      var(--lg-lift);
+    color: var(--lg-ink-neutral);
+  }
+
+  /* Only container-level controls blur: buttons repeat per card, so they use the
+     same translucent recipe without a backdrop-filter (performance gate). */
+  .glass-control {
+    backdrop-filter: blur(var(--lg-blur-ctl)) saturate(var(--lg-sat)) brightness(1.05);
+    -webkit-backdrop-filter: blur(var(--lg-blur-ctl)) saturate(var(--lg-sat)) brightness(1.05);
+  }
+
+  .glass-btn-secondary:hover {
+    background: linear-gradient(145deg, rgb(255 255 255 / .78), rgb(255 255 255 / .38));
+  }
+
+  /* Green tinted glass button (reference image 2) */
+  .glass-btn-primary {
+    position: relative;
+    isolation: isolate;
+    color: var(--lg-ink);
+    font-weight: 600;
+    background:
+      linear-gradient(180deg, rgb(120 180 130 / .55), rgb(70 140 90 / .38)),
+      rgb(255 255 255 / .25);
+    border: 1px solid rgb(15 70 40 / .35);
+    box-shadow:
+      0 0 0 1px rgb(15 70 40 / .55),
+      inset 1.5px 1.5px 0 rgb(255 255 255 / .75),
+      inset -1.5px -2px 1px rgb(200 255 215 / .55),
+      0 8px 20px rgb(20 83 45 / .20);
+  }
+
+  .glass-btn-primary:hover {
+    background:
+      linear-gradient(180deg, rgb(126 190 136 / .60), rgb(74 148 96 / .44)),
+      rgb(255 255 255 / .28);
+    box-shadow:
+      0 0 0 1px rgb(15 70 40 / .60),
+      inset 1.5px 1.5px 0 rgb(255 255 255 / .80),
+      inset -1.5px -2px 1px rgb(200 255 215 / .60),
+      0 10px 24px rgb(20 83 45 / .24);
+  }
+
+  /* Destructive variant of the same recipe */
+  .lg-btn-danger {
+    position: relative;
+    isolation: isolate;
+    color: #7F1D1D;
+    font-weight: 600;
+    background:
+      linear-gradient(180deg, rgb(248 170 170 / .50), rgb(220 110 110 / .40)),
+      rgb(255 255 255 / .30);
+    border: 1px solid rgb(127 29 29 / .30);
+    box-shadow:
+      0 0 0 1px rgb(127 29 29 / .45),
+      inset 1.5px 1.5px 0 rgb(255 255 255 / .80),
+      inset -1.5px -2px 1px rgb(255 220 220 / .55),
+      0 8px 20px rgb(127 29 29 / .18);
+  }
+
+  .lg-btn-danger:hover {
+    background:
+      linear-gradient(180deg, rgb(250 176 176 / .56), rgb(226 118 118 / .46)),
+      rgb(255 255 255 / .32);
+  }
+
+  /* Inset well */
+  .glass-recessed {
+    background: linear-gradient(180deg, rgb(15 23 42 / .045), rgb(15 23 42 / .02));
+    border: 1px solid rgb(255 255 255 / .55);
+    box-shadow:
+      inset 0 1px 2px rgb(15 23 42 / .07),
+      inset 0 -1px 0 rgb(255 255 255 / .70);
+  }
+
+  /* Text fields: near-solid, inset well, rim on focus. Covers .lg-input/.lg-select
+     and any field still carrying the recessed class. */
+  .lg-input,
+  .lg-select,
+  input.glass-recessed,
+  select.glass-recessed,
+  textarea.glass-recessed {
+    background: rgb(255 255 255 / .90);
+    border: 1px solid rgb(15 23 42 / .10);
+    box-shadow:
+      inset 0 2px 4px rgb(15 23 42 / .05),
+      inset 0 -1px 0 rgb(255 255 255 / .85);
+    color: var(--lg-ink-neutral);
+  }
+
+  .lg-input:focus,
+  .lg-select:focus {
+    background: #FFFFFF;
+    border-color: rgb(var(--lg-brand) / .45);
+    box-shadow:
+      inset 0 1px 2px rgb(15 23 42 / .04),
+      0 0 0 3px rgb(var(--lg-brand) / .14);
+  }
+
+  /* Category pills (clear, with a tinted active pill) */
+  .lg-pill {
+    position: relative;
+    isolation: isolate;
+    color: var(--lg-muted);
+    background: linear-gradient(145deg, rgb(255 255 255 / .55), rgb(255 255 255 / .25));
+    border: 1px solid rgb(255 255 255 / .60);
+    box-shadow:
+      inset 1px 1px 0 rgb(255 255 255 / .85),
+      inset -1px -1px 0 rgb(255 255 255 / .35),
+      0 0 0 1px rgb(15 23 42 / .05),
+      var(--lg-lift-sm);
+  }
+
+  .lg-pill:hover {
+    color: var(--lg-ink-neutral);
+    background: linear-gradient(145deg, rgb(255 255 255 / .72), rgb(255 255 255 / .34));
+  }
+
+  .lg-pill[aria-pressed='true'] {
+    color: var(--lg-ink);
+    font-weight: 600;
+    background:
+      linear-gradient(180deg, rgb(120 180 130 / .50), rgb(70 140 90 / .34)),
+      rgb(255 255 255 / .30);
+    box-shadow:
+      0 0 0 1px rgb(15 70 40 / .40),
+      inset 1px 1px 0 rgb(255 255 255 / .70),
+      inset -1px -1px 1px rgb(200 255 215 / .45),
+      0 6px 16px rgb(20 83 45 / .16);
+  }
+
+  /* ============================================================
+     Segmented controls with a sliding thumb
+     ============================================================ */
+  .lg-segmented {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px;
+    gap: 2px;
+    border-radius: var(--lg-pill);
+    background: rgb(15 23 42 / .05);
+    border: 1px solid rgb(255 255 255 / .50);
+    box-shadow:
+      inset 0 1px 2px rgb(15 23 42 / .08),
+      inset 0 -1px 0 rgb(255 255 255 / .65);
+  }
+
+  .lg-segmented-thumb {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 0;
+    width: 0;
+    border-radius: var(--lg-pill);
+    background: linear-gradient(145deg, rgb(255 255 255 / .94), rgb(255 255 255 / .64));
+    box-shadow:
+      inset 1px 1px 0 rgb(255 255 255 / .95),
+      inset -1px -1px 0 rgb(15 23 42 / .05),
+      0 2px 8px rgb(15 23 42 / .10);
+    transition:
+      transform var(--lg-dur) var(--lg-ease),
+      width var(--lg-dur) var(--lg-ease);
+    pointer-events: none;
+  }
+
+  .lg-segmented-item {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: var(--lg-pill);
+    color: var(--lg-muted);
+    font-size: .875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--lg-dur) var(--lg-ease);
+  }
+
+  .lg-segmented-item:hover {
+    color: var(--lg-ink-neutral);
+  }
+
+  .lg-segmented-item[aria-checked='true'] {
+    color: var(--lg-ink);
+    font-weight: 600;
+  }
+
+  /* Active tab in the navbar's segmented track. Route links cannot share the
+     sliding thumb (it is measured per value), so the active link carries the
+     thumb surface itself - one mechanism, no extra span. */
+  .lg-segmented-active {
+    position: relative;
+    z-index: 1;
+    color: var(--lg-ink);
+    font-weight: 600;
+    background: linear-gradient(145deg, rgb(255 255 255 / .94), rgb(255 255 255 / .64));
+    box-shadow:
+      inset 1px 1px 0 rgb(255 255 255 / .95),
+      inset -1px -1px 0 rgb(15 23 42 / .05),
+      0 2px 8px rgb(15 23 42 / .10);
+  }
+
+  /* ============================================================
+     Floating surfaces
+     ============================================================ */
+  .glass-navbar {
+    background: linear-gradient(145deg, rgb(255 255 255 / .66), rgb(255 255 255 / .38));
+    backdrop-filter: blur(var(--lg-blur-bar)) saturate(var(--lg-sat)) brightness(1.03);
+    -webkit-backdrop-filter: blur(var(--lg-blur-bar)) saturate(var(--lg-sat)) brightness(1.03);
+    border: 1px solid rgb(255 255 255 / .60);
+    box-shadow:
+      inset 1.5px 1.5px 1px var(--lg-rim-hi),
+      inset -1px -1px 1px var(--lg-rim-lo),
+      0 0 0 1px var(--lg-hairline),
+      0 12px 32px rgb(15 23 42 / .10);
+  }
+
+  .lg-modal {
+    position: relative;
+    background: rgb(255 255 255 / .90);
+    backdrop-filter: blur(26px) saturate(180%);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    border: 1px solid rgb(255 255 255 / .75);
+    border-radius: var(--lg-radius-modal);
+    box-shadow:
+      inset 1px 1px 1px rgb(255 255 255 / .95),
+      inset -1px -1px 1px rgb(255 255 255 / .40),
+      inset 0 0 0 1px rgb(15 23 42 / .04),
+      0 24px 60px rgb(15 23 42 / .20);
+  }
+
+  .lg-toast {
+    position: relative;
+    isolation: isolate;
+    background: rgb(255 255 255 / .88);
+    backdrop-filter: blur(18px) saturate(170%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    border: 1px solid rgb(255 255 255 / .75);
+    box-shadow:
+      inset 1.5px 1.5px 1px rgb(255 255 255 / .95),
+      inset -1px -1px 1px rgb(255 255 255 / .40),
+      0 0 0 1px rgb(15 23 42 / .05),
+      0 14px 34px rgb(15 23 42 / .14);
+  }
+
+  .lg-toast[data-tone='success'] {
+    box-shadow:
+      inset 1.5px 1.5px 1px rgb(255 255 255 / .95),
+      inset -1px -1px 1px rgb(255 255 255 / .40),
+      0 0 0 1px rgb(22 101 52 / .22),
+      0 14px 34px rgb(20 83 45 / .18);
+  }
+
+  .lg-toast[data-tone='error'] {
+    background: rgb(255 250 250 / .92);
+    box-shadow:
+      inset 1.5px 1.5px 1px rgb(255 255 255 / .95),
+      inset -1px -1px 1px rgb(255 255 255 / .40),
+      0 0 0 1px rgb(185 28 28 / .22),
+      0 14px 34px rgb(127 29 29 / .16);
+  }
+
+  /* Floating menu / popover (GlassSelect-style dropdown) */
+  .lg-menu {
+    background: rgb(255 255 255 / .92);
+    backdrop-filter: blur(18px) saturate(170%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    border: 1px solid rgb(255 255 255 / .95);
+    box-shadow:
+      0 20px 50px rgb(15 23 42 / .18),
+      inset 0 1px 1px rgb(255 255 255 / .95);
+  }
+
+  /* ============================================================
+     Pointer-following highlight (full mode)
+     ============================================================ */
+  [data-lg-interactive] {
+    position: relative;
+  }
+
+  [data-lg-interactive]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      140px circle at var(--mx, 50%) var(--my, 0%),
+      rgb(255 255 255 / .55),
+      transparent 65%
+    );
+    opacity: 0;
+    transition: opacity var(--lg-dur) var(--lg-ease);
+  }
+
+  [data-lg-interactive]:hover::after {
+    opacity: 1;
+  }
+
+  /* Press feedback */
+  .glass-btn-primary:active,
+  .glass-btn-secondary:active,
+  .lg-btn-danger:active,
+  .lg-pill:active,
+  .lg-segmented-item:active {
+    transform: scale(.97);
+    transition-duration: 180ms;
+  }
+
+  .glass-btn-primary,
+  .glass-btn-secondary,
+  .lg-btn-danger,
+  .lg-pill {
+    transition:
+      transform 240ms var(--lg-ease),
+      background-color var(--lg-dur) var(--lg-ease),
+      box-shadow var(--lg-dur) var(--lg-ease);
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .glass-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(15, 23, 42, 0.18) transparent;
+  }
+
+  .glass-scroll::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .glass-scroll::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .glass-scroll::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 8px 0;
+  }
+
+  .glass-scroll::-webkit-scrollbar-thumb {
+    background: rgba(15, 23, 42, 0.18);
+    border-radius: 9999px;
+  }
+
+  .glass-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(15, 23, 42, 0.32);
+  }
+}
+
+@keyframes glassModalEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-glass-in {
+  animation: glassModalEnter var(--lg-dur) var(--lg-ease) forwards;
+}
+
+/* ============================================================
+   Mode: off - near-opaque, solid borders, no blur
+   ============================================================ */
+html[data-glass='off'] .glass-card,
+html[data-glass='off'] .glass-elevated,
+html[data-glass='off'] .glass-control,
+html[data-glass='off'] .glass-btn-secondary,
+html[data-glass='off'] .glass-navbar,
+html[data-glass='off'] .lg-pill,
+html[data-glass='off'] .lg-modal,
+html[data-glass='off'] .lg-toast,
+html[data-glass='off'] .lg-menu {
+  /* Off is opaque: at 0.94 a full-screen modal still ghosts the page behind it. */
+  background: #FFFFFF;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgb(15 23 42 / .12);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .90),
+    0 0 0 1px rgb(15 23 42 / .06),
+    0 4px 14px rgb(15 23 42 / .06);
+}
+
+html[data-glass='off'] .lg-segmented-thumb,
+html[data-glass='off'] .lg-segmented-active {
+  background: #FFFFFF;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .90),
+    0 0 0 1px rgb(15 23 42 / .10);
+}
+
+html[data-glass='off'] .lg-pill[aria-pressed='true'] {
+  background: #EAF3EC;
+  border-color: rgb(var(--lg-brand) / .55);
+  box-shadow: 0 0 0 1px rgb(var(--lg-brand) / .45);
+  color: var(--lg-ink);
+}
+
+html[data-glass='off'] .glass-btn-primary {
+  background: #EAF3EC;
+  border-color: #14532D;
+  box-shadow: 0 0 0 1px #14532D;
+  color: var(--lg-ink);
+}
+
+html[data-glass='off'] .lg-btn-danger {
+  background: #FDF2F2;
+  border-color: #7F1D1D;
+  box-shadow: 0 0 0 1px #7F1D1D;
+  color: #7F1D1D;
+}
+
+/* Non-input wells and segmented tracks need a real border once the white rim
+   would be invisible on a near-opaque surface. */
+html[data-glass='off'] .glass-recessed,
+html[data-glass='off'] .lg-segmented {
+  background: rgb(15 23 42 / .05);
+  border-color: rgb(15 23 42 / .12);
+  box-shadow: inset 0 1px 2px rgb(15 23 42 / .06);
+}
+
+html[data-glass='off'] .lg-input,
+html[data-glass='off'] .lg-select,
+html[data-glass='off'] input.glass-recessed,
+html[data-glass='off'] select.glass-recessed,
+html[data-glass='off'] textarea.glass-recessed {
+  background: #FFFFFF;
+  border-color: rgb(15 23 42 / .18);
+  box-shadow: inset 0 1px 2px rgb(15 23 42 / .06);
+}
+
+/* Off means no blur anywhere, including Tailwind's own blur utilities. */
+html[data-glass='off'] .backdrop-blur-2xl,
+html[data-glass='off'] .backdrop-blur-xl,
+html[data-glass='off'] .backdrop-blur-md,
+html[data-glass='off'] [class*='backdrop-blur-['] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-glass='off'] .lg-backdrop {
+  background: #F2F4F3;
+}
+
+html[data-glass='off'] .lg-hills {
+  opacity: .5;
+}
+
+/* ============================================================
+   Small screens: lighter blur (Prompt 5 behaviour, preserved)
+   ============================================================ */
+@media (max-width: 767px) {
+  :root {
+    --lg-blur-ctl: 9px;
+    --lg-blur-bar: 12px;
+  }
+
+  .lg-modal {
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+  }
+
+  /* Cap Tailwind's own backdrop-blur utilities on phones */
+  .backdrop-blur-2xl,
+  .backdrop-blur-xl,
+  .backdrop-blur-md {
+    --tw-backdrop-blur: blur(8px);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+}
+
+/* ============================================================
+   Motion
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .lg-segmented-thumb,
+  .glass-btn-primary,
+  .glass-btn-secondary,
+  .lg-btn-danger,
+  .lg-pill,
+  .lg-segmented-item,
+  [data-lg-interactive]::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .glass-btn-primary:active,
+  .glass-btn-secondary:active,
+  .lg-btn-danger:active,
+  .lg-pill:active,
+  .lg-segmented-item:active {
+    transform: none;
+  }
+
+  .animate-glass-in {
+    animation: none;
+  }
+}
+
+/* ============================================================
+   Contrast and forced colours
+   ============================================================ */
+@media (prefers-contrast: more) {
+  .glass-card,
+  .glass-elevated,
+  .lg-modal,
+  .lg-toast {
+    background: rgb(255 255 255 / .97);
+    border-color: rgb(15 23 42 / .35);
+  }
+
+  .glass-control,
+  .glass-btn-secondary,
+  .lg-pill,
+  .glass-navbar {
+    background: rgb(255 255 255 / .96);
+    border-color: rgb(15 23 42 / .30);
+  }
+
+  .lg-input,
+  .lg-select,
+  .lg-menu,
+  .lg-segmented {
+    background: rgb(255 255 255 / .98);
+    border-color: rgb(15 23 42 / .35);
+  }
+
+  .glass-btn-primary {
+    background: #E4F1E7;
+    border-color: #0B3D22;
+    color: #0B3D22;
+    box-shadow: 0 0 0 2px #0B3D22;
+  }
+}
+
+@media (forced-colors: active) {
+  .glass-card,
+  .glass-elevated,
+  .glass-control,
+  .glass-btn-secondary,
+  .glass-navbar,
+  .lg-pill,
+  .lg-modal,
+  .lg-toast,
+  .lg-menu,
+  .lg-input,
+  .lg-select,
+  .glass-recessed,
+  .glass-btn-primary,
+  .lg-btn-danger,
+  .lg-segmented,
+  .lg-segmented-thumb,
+  .lg-segmented-active {
+    background: Canvas !important;
+    color: CanvasText !important;
+    border: 1px solid CanvasText !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .glass-btn-primary,
+  .lg-btn-danger {
+    border-width: 2px !important;
+  }
+
+  [data-lg-interactive]::after {
+    display: none;
+  }
+}
