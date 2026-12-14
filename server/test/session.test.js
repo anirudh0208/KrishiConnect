@@ -18,7 +18,7 @@ function createStorageMock(initial = {}) {
   };
 }
 
-test('client refreshSessionProfile keeps token and farmer on simulated network failure and 5xx, clears on 401', async () => {
+test('client refreshSessionProfile uses HttpOnly cookies (no JWT in localStorage), keeps profile on network/5xx, clears on 401', async () => {
   const clientApiUrl = pathToFileURL(
     path.join(__dirname, '..', '..', 'client', 'src', 'services', 'api.js')
   ).href;
@@ -34,7 +34,6 @@ test('client refreshSessionProfile keeps token and farmer on simulated network f
   const events = [];
   const sampleFarmer = { id: 1, full_name: 'Ramesh', phone: '9845012345' };
   globalThis.localStorage = createStorageMock({
-    lfmis_farmer_token: 'valid-token-123',
     lfmis_farmer_profile: JSON.stringify(sampleFarmer),
   });
   globalThis.window = {
@@ -43,41 +42,48 @@ test('client refreshSessionProfile keeps token and farmer on simulated network f
     },
   };
 
-  const { apiRequest, getStoredToken, getStoredFarmer, refreshSessionProfile } = await import(clientApiUrl);
+  const clientApi = await import(clientApiUrl);
+  assert.equal(Object.hasOwn(clientApi, 'getStoredToken'), false);
+  const { apiRequest, getStoredFarmer, refreshSessionProfile } = clientApi;
 
   let currentFarmer = getStoredFarmer();
   const setFarmer = (f) => {
     currentFarmer = f;
   };
 
-  // 1. Simulated network failure -> keeps token and last known farmer
-  globalThis.fetch = async () => {
+  // 1. Simulated network failure -> keeps last known farmer cache
+  globalThis.fetch = async (url, opts) => {
+    assert.equal(opts.credentials, 'include');
     throw new TypeError('Failed to fetch');
   };
   await refreshSessionProfile({ setFarmer });
-  assert.equal(getStoredToken(), 'valid-token-123');
   assert.deepEqual(currentFarmer, sampleFarmer);
   assert.deepEqual(events, []);
 
-  // 2. Simulated 503 server error -> keeps token and last known farmer
-  globalThis.fetch = async () => ({
-    ok: false,
-    status: 503,
-    json: async () => ({ error: 'Service unavailable', code: 'UNAVAILABLE' }),
-  });
+  // 2. Simulated 503 server error -> keeps last known farmer cache
+  globalThis.fetch = async (url, opts) => {
+    assert.equal(opts.credentials, 'include');
+    return {
+      ok: false,
+      status: 503,
+      json: async () => ({ error: 'Service unavailable', code: 'UNAVAILABLE' }),
+    };
+  };
   await refreshSessionProfile({ setFarmer });
-  assert.equal(getStoredToken(), 'valid-token-123');
   assert.deepEqual(currentFarmer, sampleFarmer);
   assert.deepEqual(events, []);
 
-  // 3. Simulated 401 -> clears token, clears farmer, and dispatches auth:expired
-  globalThis.fetch = async () => ({
-    ok: false,
-    status: 401,
-    json: async () => ({ error: 'Expired', code: 'AUTH_INVALID_TOKEN' }),
-  });
+  // 3. Simulated 401 -> clears cached farmer and dispatches auth:expired
+  globalThis.fetch = async (url, opts) => {
+    assert.equal(opts.credentials, 'include');
+    return {
+      ok: false,
+      status: 401,
+      json: async () => ({ error: 'Expired', code: 'AUTH_INVALID_TOKEN' }),
+    };
+  };
   await refreshSessionProfile({ request: apiRequest, setFarmer });
-  assert.equal(getStoredToken(), null);
+  assert.equal(getStoredFarmer(), null);
   assert.equal(currentFarmer, null);
   assert.deepEqual(events, ['auth:expired']);
 });

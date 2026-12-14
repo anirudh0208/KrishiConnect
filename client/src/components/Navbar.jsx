@@ -19,10 +19,10 @@ export default function Navbar() {
         : 'text-[#4B5563] hover:text-[#111827]'
     }`;
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
     setMobileOpen(false);
     navigate('/');
+    await logout();
   };
 
   return (

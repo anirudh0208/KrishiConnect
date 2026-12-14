@@ -3,7 +3,21 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { db } = require('../db/database');
-const { authenticateToken, JWT_SECRET } = require('../middleware/auth');
+const {
+  authenticateToken,
+  resolveFarmerFromRequest,
+  COOKIE_NAME,
+  getCookieOptions,
+  getClearCookieOptions,
+  JWT_SECRET,
+} = require('../middleware/auth');
+const {
+  validateBody,
+  registerSchema,
+  loginSchema,
+  profileUpdateSchema,
+  passwordUpdateSchema,
+} = require('../schemas/validation');
 
 const router = express.Router();
 
@@ -24,7 +38,10 @@ function isValidPhone(phone) {
 }
 
 function issueToken(farmer) {
-  return jwt.sign({ id: farmer.id, phone: farmer.phone }, JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign({ id: farmer.id, phone: farmer.phone }, JWT_SECRET, {
+    algorithm: 'HS256',
+    expiresIn: '7d',
+  });
 }
 
 const loginLimiter = rateLimit({
@@ -59,23 +76,9 @@ const registerLimiter = rateLimit({
   },
 });
 
-router.post('/register', registerLimiter, (req, res) => {
-  const full_name = String(req.body.full_name || '').trim();
-  const phone = sanitizePhone(req.body.phone);
-  const market_location = String(req.body.market_location || '').trim();
-  const stall_timings = String(req.body.stall_timings || '').trim();
-  const password = String(req.body.password || '');
-
-  if (!full_name || !phone || !market_location || !stall_timings || !password) {
-    return res.status(400).json({ error: 'All registration fields are required.', code: 'VALIDATION_ERROR' });
-  }
-
-  if (full_name.length > 80 || market_location.length > 80 || stall_timings.length > 40) {
-    return res.status(400).json({
-      error: 'Name and market location must be 80 characters or fewer, and stall timings 40 characters or fewer.',
-      code: 'VALIDATION_ERROR',
-    });
-  }
+router.post('/register', registerLimiter, validateBody(registerSchema), (req, res) => {
+  const { full_name, market_location, stall_timings, password } = req.validatedBody;
+  const phone = sanitizePhone(req.validatedBody.phone);
 
   if (!isValidPhone(phone)) {
     return res.status(400).json({ error: 'Please enter a valid 10-digit phone number.', code: 'INVALID_PHONE' });
@@ -105,15 +108,16 @@ router.post('/register', registerLimiter, (req, res) => {
     .get(result.lastInsertRowid);
 
   const token = issueToken(farmer);
+  res.cookie(COOKIE_NAME, token, getCookieOptions());
   return res.status(201).json({ token, farmer });
 });
 
-router.post('/login', loginLimiter, (req, res) => {
-  const phone = sanitizePhone(req.body.phone);
-  const password = String(req.body.password || '');
+router.post('/login', loginLimiter, validateBody(loginSchema), (req, res) => {
+  const phone = sanitizePhone(req.validatedBody.phone);
+  const { password } = req.validatedBody;
 
-  if (!phone || !password) {
-    return res.status(400).json({ error: 'Phone number and password are required.', code: 'VALIDATION_ERROR' });
+  if (!isValidPhone(phone)) {
+    return res.status(400).json({ error: 'Please enter a valid 10-digit phone number.', code: 'INVALID_PHONE' });
   }
 
   const farmerRow = db.prepare('SELECT * FROM farmers WHERE phone = ?').get(phone);
@@ -131,31 +135,33 @@ router.post('/login', loginLimiter, (req, res) => {
   };
 
   const token = issueToken(farmer);
+  res.cookie(COOKIE_NAME, token, getCookieOptions());
   return res.json({ token, farmer });
+});
+
+router.post('/logout', (req, res) => {
+  res.clearCookie(COOKIE_NAME, getClearCookieOptions());
+  res.setHeader('Clear-Site-Data', '"cookies"');
+  return res.json({ message: 'Logged out successfully.' });
+});
+
+router.get('/session', (req, res) => {
+  const farmer = resolveFarmerFromRequest(req);
+  if (!farmer) {
+    return res.json({ authenticated: false, farmer: null });
+  }
+  return res.json({ authenticated: true, farmer });
 });
 
 router.get('/me', authenticateToken, (req, res) => {
   return res.json({ farmer: req.farmer });
 });
 
-router.put('/profile', authenticateToken, (req, res) => {
-  const full_name = String(req.body.full_name || req.farmer.full_name).trim();
-  const phone = sanitizePhone(req.body.phone || req.farmer.phone);
-  const market_location = String(req.body.market_location || req.farmer.market_location).trim();
-  const stall_timings = String(req.body.stall_timings || req.farmer.stall_timings).trim();
-
-  if (!full_name || !phone || !market_location || !stall_timings) {
-    return res
-      .status(400)
-      .json({ error: 'Name, phone, market location, and stall timings are required.', code: 'VALIDATION_ERROR' });
-  }
-
-  if (full_name.length > 80 || market_location.length > 80 || stall_timings.length > 40) {
-    return res.status(400).json({
-      error: 'Name and market location must be 80 characters or fewer, and stall timings 40 characters or fewer.',
-      code: 'VALIDATION_ERROR',
-    });
-  }
+router.put('/profile', authenticateToken, validateBody(profileUpdateSchema), (req, res) => {
+  const full_name = req.validatedBody.full_name ?? req.farmer.full_name;
+  const phone = sanitizePhone(req.validatedBody.phone ?? req.farmer.phone);
+  const market_location = req.validatedBody.market_location ?? req.farmer.market_location;
+  const stall_timings = req.validatedBody.stall_timings ?? req.farmer.stall_timings;
 
   if (!isValidPhone(phone)) {
     return res.status(400).json({ error: 'Please enter a valid 10-digit phone number.', code: 'INVALID_PHONE' });
@@ -183,15 +189,8 @@ router.put('/profile', authenticateToken, (req, res) => {
   return res.json({ farmer: updated });
 });
 
-router.put('/password', authenticateToken, (req, res) => {
-  const current_password = String(req.body.current_password || '');
-  const new_password = String(req.body.new_password || '');
-
-  if (!current_password || !new_password) {
-    return res
-      .status(400)
-      .json({ error: 'Current password and new password are required.', code: 'VALIDATION_ERROR' });
-  }
+router.put('/password', authenticateToken, validateBody(passwordUpdateSchema), (req, res) => {
+  const { current_password, new_password } = req.validatedBody;
 
   if (new_password.length < 8) {
     return res

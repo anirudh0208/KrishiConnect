@@ -242,7 +242,7 @@ export default function TrendPage() {
             <p className="text-sm text-[#4B5563] mt-1.5 max-w-2xl">{t('trendsSubtitle')}</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full lg:w-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-end gap-3 w-full lg:w-auto">
             <div>
               <label htmlFor={cropSelectId} className="block text-xs font-medium text-[#4B5563] mb-1.5 pl-1">
                 {t('selectCrop')}
@@ -273,14 +273,14 @@ export default function TrendPage() {
               />
             </div>
 
-            <div>
+            <div className="sm:col-span-2 lg:col-span-1 shrink-0">
               <span className="block text-xs font-medium text-[#4B5563] mb-1.5 pl-1">
                 {t('timeWindowLabel')}
               </span>
               <Segmented
                 ariaLabel={t('timeWindowLabel')}
-                className="w-full min-h-[44px]"
-                itemClassName="flex-1 text-xs sm:text-sm"
+                className="w-full lg:w-auto min-h-[44px]"
+                itemClassName="flex-1 lg:flex-initial text-xs sm:text-sm"
                 value={days}
                 onChange={setDays}
                 items={DAY_WINDOWS.map((d) => ({ value: d, label: t(dayLabelKey(d)) }))}

@@ -2,10 +2,9 @@ const express = require('express');
 const { db, normaliseCropKey } = require('../db/database');
 const { matchCatalogCropByText } = require('../db/referenceData');
 const { todayIST, addDaysIST } = require('../utils/dates');
+const { validateQuery, priceTrendsQuerySchema } = require('../schemas/validation');
 
 const router = express.Router();
-
-const VALID_DAYS = new Set([7, 14, 30]);
 
 function computeMedian(values) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -150,22 +149,10 @@ router.get('/options', (req, res) => {
   return res.json({ crops, markets, cropMarkets });
 });
 
-router.get('/', (req, res) => {
-  const crop = String(req.query.crop || '').trim();
-  const market = String(req.query.market || '').trim();
-  const rawDays = req.query.days !== undefined ? String(req.query.days).trim() : '30';
-
-  if (!crop) {
-    return res.status(400).json({ error: 'Query parameter "crop" is required.', code: 'VALIDATION_ERROR' });
-  }
-
-  if (!/^\d+$/.test(rawDays) || !VALID_DAYS.has(Number(rawDays))) {
-    return res.status(400).json({
-      error: 'Query parameter "days" must be 7, 14, or 30.',
-      code: 'VALIDATION_ERROR',
-    });
-  }
-  const days = Number(rawDays);
+router.get('/', validateQuery(priceTrendsQuerySchema), (req, res) => {
+  const crop = req.validatedQuery.crop;
+  const market = String(req.validatedQuery.market || '').trim();
+  const days = Number(req.validatedQuery.days || '30');
 
   const normalizedKey = normaliseCropKey(crop);
   const catalogMatch = matchCatalogCropByText(db, crop);

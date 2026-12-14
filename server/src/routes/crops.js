@@ -4,6 +4,20 @@ const { db, ALLOWED_UNITS, normaliseCropKey } = require('../db/database');
 const { authenticateToken } = require('../middleware/auth');
 const { todayIST, addDaysIST } = require('../utils/dates');
 
+const {
+  VALID_STATUSES,
+  VALID_CATEGORIES,
+  validateBody,
+  validateQuery,
+  cropsQuerySchema,
+  marketRatesQuerySchema,
+  cropDetailQuerySchema,
+  createCropSchema,
+  updateCropSchema,
+  quickUpdateCropSchema,
+  confirmCropSchema,
+} = require('../schemas/validation');
+
 const router = express.Router();
 
 const contactLimiter = rateLimit({
@@ -20,7 +34,6 @@ const contactLimiter = rateLimit({
   },
 });
 
-const VALID_STATUSES = ['Available', 'Limited Stock', 'Sold Out'];
 const DEFAULT_STALE_HIDE_DAYS = 14;
 
 function getStaleHideDays() {
@@ -33,14 +46,6 @@ function getStaleHideDays() {
   }
   return DEFAULT_STALE_HIDE_DAYS;
 }
-const VALID_CATEGORIES = [
-  'Vegetables',
-  'Fruits',
-  'Grains & Pulses',
-  'Coffee & Plantation',
-  'Leafy Greens',
-  'Spices & Herbs',
-];
 
 const CROP_WITH_FARMER_SELECT = `
   SELECT
@@ -286,8 +291,8 @@ router.get('/reference', (req, res) => {
 });
 
 // Public: list all crops with filtering and sorting
-router.get('/crops', (req, res) => {
-  const { search, category, location, inStockOnly, sort, includeStale } = req.query;
+router.get('/crops', validateQuery(cropsQuerySchema), (req, res) => {
+  const { search, category, location, inStockOnly, sort, includeStale } = req.validatedQuery;
   const showStale = includeStale === 'true';
   const staleCutoffIso = new Date(Date.now() - getStaleHideDays() * 86400000).toISOString();
 
@@ -343,8 +348,8 @@ router.get('/crops', (req, res) => {
 });
 
 // Public: per-crop market rate summary (one entry per crop_key + unit)
-router.get('/market-rates', (req, res) => {
-  const { category, market, includeStale } = req.query;
+router.get('/market-rates', validateQuery(marketRatesQuerySchema), (req, res) => {
+  const { category, market, includeStale } = req.validatedQuery;
 
   const conditions = ["c.status != 'Sold Out'"];
   const params = [];
@@ -478,7 +483,7 @@ router.get('/crops/:id/contact', contactLimiter, (req, res) => {
 });
 
 // Public: get single crop detail
-router.get('/crops/:id', (req, res) => {
+router.get('/crops/:id', validateQuery(cropDetailQuerySchema), (req, res) => {
   const cropId = Number(req.params.id);
   if (!Number.isInteger(cropId) || cropId <= 0) {
     return res.status(400).json({ error: 'Invalid crop ID.', code: 'INVALID_ID' });
@@ -489,7 +494,7 @@ router.get('/crops/:id', (req, res) => {
     return res.status(404).json({ error: 'Crop listing not found.', code: 'NOT_FOUND' });
   }
 
-  if (req.query.includeStale !== 'true' && isStaleListing(crop.updated_at)) {
+  if (req.validatedQuery.includeStale !== 'true' && isStaleListing(crop.updated_at)) {
     return res.status(404).json({ error: 'Crop listing not found.', code: 'NOT_FOUND' });
   }
 
@@ -497,14 +502,15 @@ router.get('/crops/:id', (req, res) => {
 });
 
 // Protected: create new crop listing
-router.post('/crops', authenticateToken, (req, res) => {
-  const resolvedCrop = resolveCropFields(req.body, null);
+router.post('/crops', authenticateToken, validateBody(createCropSchema), (req, res) => {
+  const body = req.validatedBody;
+  const resolvedCrop = resolveCropFields(body, null);
   if (resolvedCrop.error) {
     return res.status(400).json({ error: resolvedCrop.error, code: resolvedCrop.code });
   }
   const { catalog_key, crop_name, category, unit } = resolvedCrop;
 
-  const resolvedMarket = resolveMarketLocation(req.body, {
+  const resolvedMarket = resolveMarketLocation(body, {
     fallbackLocation: req.farmer.market_location,
   });
   if (resolvedMarket.error) {
@@ -512,11 +518,11 @@ router.post('/crops', authenticateToken, (req, res) => {
   }
   const { market_location } = resolvedMarket;
 
-  const price = Number(req.body.price);
-  const quantity = Number(req.body.quantity);
-  const requestedStatus = String(req.body.status || 'Available').trim();
-  const harvest_date = String(req.body.harvest_date || todayIST()).trim();
-  const description = String(req.body.description || '').trim();
+  const price = body.price;
+  const quantity = body.quantity;
+  const requestedStatus = String(body.status || 'Available').trim();
+  const harvest_date = String(body.harvest_date || todayIST()).trim();
+  const description = String(body.description || '').trim();
 
   if (!crop_name || !category || !unit || !harvest_date || !market_location) {
     return res.status(400).json({
@@ -570,7 +576,7 @@ router.post('/crops', authenticateToken, (req, res) => {
     crop_name,
     unit,
     price,
-    confirm_price: req.body.confirm_price,
+    confirm_price: body.confirm_price,
   });
   if (outlier) {
     return res.status(422).json({
@@ -625,7 +631,7 @@ router.post('/crops', authenticateToken, (req, res) => {
 });
 
 // Protected: update crop listing (full edit)
-router.put('/crops/:id', authenticateToken, (req, res) => {
+router.put('/crops/:id', authenticateToken, validateBody(updateCropSchema), (req, res) => {
   const cropId = Number(req.params.id);
   if (!Number.isInteger(cropId) || cropId <= 0) {
     return res.status(400).json({ error: 'Invalid crop ID.', code: 'INVALID_ID' });
@@ -640,28 +646,29 @@ router.put('/crops/:id', authenticateToken, (req, res) => {
     return res.status(403).json({ error: 'You do not have permission to edit this listing.', code: 'FORBIDDEN' });
   }
 
-  const resolvedCrop = resolveCropFields(req.body, existing);
+  const body = req.validatedBody;
+  const resolvedCrop = resolveCropFields(body, existing);
   if (resolvedCrop.error) {
     return res.status(400).json({ error: resolvedCrop.error, code: resolvedCrop.code });
   }
   const { catalog_key, crop_name, category, unit } = resolvedCrop;
 
-  const resolvedMarket = resolveMarketLocation(req.body, { existing });
+  const resolvedMarket = resolveMarketLocation(body, { existing });
   if (resolvedMarket.error) {
     return res.status(400).json({ error: resolvedMarket.error, code: resolvedMarket.code });
   }
   const { market_location } = resolvedMarket;
 
-  const price = req.body.price !== undefined ? Number(req.body.price) : existing.price;
-  const quantity = req.body.quantity !== undefined ? Number(req.body.quantity) : existing.quantity;
+  const price = body.price !== undefined ? body.price : existing.price;
+  const quantity = body.quantity !== undefined ? body.quantity : existing.quantity;
   const requestedStatus =
-    req.body.status !== undefined
-      ? String(req.body.status).trim()
+    body.status !== undefined
+      ? String(body.status).trim()
       : existing.status === 'Sold Out' && quantity > 0
         ? 'Available'
         : existing.status;
-  const harvest_date = req.body.harvest_date !== undefined ? String(req.body.harvest_date).trim() : existing.harvest_date;
-  const description = req.body.description !== undefined ? String(req.body.description).trim() : existing.description;
+  const harvest_date = body.harvest_date !== undefined ? String(body.harvest_date).trim() : existing.harvest_date;
+  const description = body.description !== undefined ? String(body.description).trim() : existing.description;
 
   if (!crop_name || !unit || !harvest_date || !market_location) {
     return res.status(400).json({ error: 'Required crop fields cannot be empty.', code: 'VALIDATION_ERROR' });
@@ -686,7 +693,7 @@ router.put('/crops/:id', authenticateToken, (req, res) => {
     return res.status(400).json({ error: 'Invalid availability status.', code: 'VALIDATION_ERROR' });
   }
 
-  if (req.body.harvest_date !== undefined && !isValidHarvestDate(harvest_date)) {
+  if (body.harvest_date !== undefined && !isValidHarvestDate(harvest_date)) {
     return res.status(400).json({
       error: 'Harvest date must be a valid YYYY-MM-DD date within the last 365 days and not in the future.',
       code: 'VALIDATION_ERROR',
@@ -723,7 +730,7 @@ router.put('/crops/:id', authenticateToken, (req, res) => {
       crop_name,
       unit,
       price,
-      confirm_price: req.body.confirm_price,
+      confirm_price: body.confirm_price,
     });
     if (outlier) {
       return res.status(422).json({
@@ -778,7 +785,7 @@ router.put('/crops/:id', authenticateToken, (req, res) => {
 });
 
 // Protected: quick update for price, quantity, and sold_out state
-router.patch('/crops/:id/quick', authenticateToken, (req, res) => {
+router.patch('/crops/:id/quick', authenticateToken, validateBody(quickUpdateCropSchema), (req, res) => {
   const cropId = Number(req.params.id);
   if (!Number.isInteger(cropId) || cropId <= 0) {
     return res.status(400).json({ error: 'Invalid crop ID.', code: 'INVALID_ID' });
@@ -793,44 +800,17 @@ router.patch('/crops/:id/quick', authenticateToken, (req, res) => {
     return res.status(403).json({ error: 'You do not have permission to edit this listing.', code: 'FORBIDDEN' });
   }
 
-  const hasPrice = req.body.price !== undefined;
-  const hasQuantity = req.body.quantity !== undefined;
-  const hasSoldOut = req.body.sold_out !== undefined;
+  const body = req.validatedBody;
+  const hasPrice = body.price !== undefined;
+  const hasQuantity = body.quantity !== undefined;
 
-  if (!hasPrice && !hasQuantity && !hasSoldOut) {
-    return res.status(400).json({
-      error: 'Provide at least one of price, quantity, or sold_out.',
-      code: 'VALIDATION_ERROR',
-    });
-  }
-
-  if (hasSoldOut && typeof req.body.sold_out !== 'boolean') {
-    return res.status(400).json({ error: 'sold_out must be a boolean.', code: 'VALIDATION_ERROR' });
-  }
-
-  const nextPrice = hasPrice ? Number(req.body.price) : existing.price;
-  if (hasPrice && (!Number.isFinite(nextPrice) || nextPrice < 0.01 || nextPrice > 1000000)) {
-    return res.status(400).json({
-      error: 'Price must be between 0.01 and 1,000,000.',
-      code: 'VALIDATION_ERROR',
-    });
-  }
-
-  let candidateQty = existing.quantity;
-  if (hasQuantity) {
-    candidateQty = Number(req.body.quantity);
-    if (!Number.isFinite(candidateQty) || candidateQty < 0 || candidateQty > 1000000) {
-      return res.status(400).json({
-        error: 'Quantity must be between 0 and 1,000,000.',
-        code: 'VALIDATION_ERROR',
-      });
-    }
-  }
+  const nextPrice = hasPrice ? body.price : existing.price;
+  const candidateQty = hasQuantity ? body.quantity : existing.quantity;
 
   let stock;
-  if (req.body.sold_out === true) {
+  if (body.sold_out === true) {
     stock = normalizeStockState({ quantity: 0, status: 'Sold Out' });
-  } else if (req.body.sold_out === false) {
+  } else if (body.sold_out === false) {
     const restockQty = hasQuantity ? candidateQty : existing.quantity > 0 ? existing.quantity : 1;
     const restockStatus = existing.status === 'Sold Out' ? 'Available' : existing.status;
     stock = normalizeStockState({ quantity: restockQty, status: restockStatus });
@@ -845,7 +825,7 @@ router.patch('/crops/:id/quick', authenticateToken, (req, res) => {
       crop_name: existing.crop_name,
       unit: existing.unit,
       price: nextPrice,
-      confirm_price: req.body.confirm_price,
+      confirm_price: body.confirm_price,
     });
     if (outlier) {
       return res.status(422).json({
@@ -884,7 +864,7 @@ router.patch('/crops/:id/quick', authenticateToken, (req, res) => {
 });
 
 // Protected: confirm listing is still available at current price (refreshes updated_at)
-router.post('/crops/:id/confirm', authenticateToken, (req, res) => {
+router.post('/crops/:id/confirm', authenticateToken, validateBody(confirmCropSchema), (req, res) => {
   const cropId = Number(req.params.id);
   if (!Number.isInteger(cropId) || cropId <= 0) {
     return res.status(400).json({ error: 'Invalid crop ID.', code: 'INVALID_ID' });

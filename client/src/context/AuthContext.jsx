@@ -2,28 +2,35 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import {
   apiRequest,
   getStoredFarmer,
-  getStoredToken,
   refreshSessionProfile,
   setStoredFarmer,
-  setStoredToken,
 } from '../services/api';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [farmer, setFarmer] = useState(() => (getStoredToken() ? getStoredFarmer() : null));
-  const [loading, setLoading] = useState(Boolean(getStoredToken()));
+  const [farmer, setFarmer] = useState(() => getStoredFarmer());
+  const [loading, setLoading] = useState(true);
 
   const refreshProfile = useCallback(
     () => refreshSessionProfile({ setFarmer, setLoading }),
     []
   );
 
-  const logout = useCallback(() => {
-    setStoredToken(null);
+  const clearLocalSession = useCallback(() => {
     setStoredFarmer(null);
     setFarmer(null);
   }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await apiRequest('/auth/logout', { method: 'POST' });
+    } catch {
+      // Ignore network errors during logout; local state is still cleared below
+    } finally {
+      clearLocalSession();
+    }
+  }, [clearLocalSession]);
 
   useEffect(() => {
     refreshProfile();
@@ -31,12 +38,10 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const handleAuthExpired = () => {
-      logout();
+      clearLocalSession();
     };
     const handleOnline = () => {
-      if (getStoredToken()) {
-        refreshProfile();
-      }
+      refreshProfile();
     };
 
     window.addEventListener('auth:expired', handleAuthExpired);
@@ -45,14 +50,13 @@ export function AuthProvider({ children }) {
       window.removeEventListener('auth:expired', handleAuthExpired);
       window.removeEventListener('online', handleOnline);
     };
-  }, [logout, refreshProfile]);
+  }, [clearLocalSession, refreshProfile]);
 
   const login = async (phone, password) => {
     const data = await apiRequest('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ phone, password }),
     });
-    setStoredToken(data.token);
     setStoredFarmer(data.farmer);
     setFarmer(data.farmer);
     return data.farmer;
@@ -63,7 +67,6 @@ export function AuthProvider({ children }) {
       method: 'POST',
       body: JSON.stringify(payload),
     });
-    setStoredToken(data.token);
     setStoredFarmer(data.farmer);
     setFarmer(data.farmer);
     return data.farmer;

@@ -30,8 +30,10 @@ if (DB_PATH !== ':memory:') {
 
 const db = new Database(DB_PATH);
 
-db.pragma('foreign_keys = ON');
 db.pragma('journal_mode = WAL');
+db.pragma('synchronous = NORMAL');
+db.pragma('busy_timeout = 5000');
+db.pragma('foreign_keys = ON');
 
 function migrateToV2() {
   db.exec(`
@@ -218,9 +220,19 @@ function initSchema() {
 
 initSchema();
 
+function closeDatabase() {
+  if (!db.open) return;
+  if (DB_PATH !== ':memory:') {
+    db.pragma('wal_checkpoint(TRUNCATE)');
+  }
+  db.close();
+}
+
 module.exports = {
   db,
+  DB_PATH,
   initSchema,
+  closeDatabase,
   ALLOWED_UNITS,
   normaliseCropKey,
 };

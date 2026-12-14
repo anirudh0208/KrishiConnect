@@ -5,6 +5,8 @@ import { ToastProvider } from './context/ToastContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
+import ErrorBoundary from './components/ErrorBoundary';
+import OfflineBanner from './components/OfflineBanner';
 
 const MarketplacePage = lazy(() => import('./pages/MarketplacePage'));
 const PriceBoardPage = lazy(() => import('./pages/PriceBoardPage'));
@@ -13,6 +15,7 @@ const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const CropDetailPage = lazy(() => import('./pages/CropDetailPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 function MarketplaceLoadingFallback() {
   return (
@@ -121,6 +124,14 @@ export function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="*"
+        element={
+          <Suspense fallback={<PageLoadingFallback />}>
+            <NotFoundPage />
+          </Suspense>
+        }
+      />
     </Routes>
   );
 }
@@ -143,6 +154,7 @@ function AppShell() {
       {!isAuthPage && <Navbar />}
 
       <main className={isAuthPage ? 'flex-1' : 'flex-1 pt-20 sm:pt-24'}>
+        <OfflineBanner />
         <AppRoutes />
       </main>
 
@@ -164,14 +176,18 @@ function AppShell() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <LanguageProvider>
-        <ToastProvider>
-          <AuthProvider>
-            <AppShell />
-          </AuthProvider>
-        </ToastProvider>
-      </LanguageProvider>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <LanguageProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <ErrorBoundary>
+                <AppShell />
+              </ErrorBoundary>
+            </AuthProvider>
+          </ToastProvider>
+        </LanguageProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }

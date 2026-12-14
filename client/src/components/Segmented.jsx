@@ -19,15 +19,27 @@ export default function Segmented({
   const itemRefs = useRef(new Map());
   const [thumb, setThumb] = useState({ left: 0, width: 0 });
   const activeIndex = items.findIndex((item) => item.value === value);
+  const itemsKey = items.map((item) => `${item.value}:${item.label}`).join('\0');
 
   const measure = useCallback(() => {
     const active = itemRefs.current.get(value);
     if (!active) return;
     setThumb({ left: active.offsetLeft, width: active.offsetWidth });
-  }, [value]);
+  }, [value, itemsKey]);
 
   useEffect(() => {
     measure();
+  }, [measure]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || !document.fonts?.ready) return undefined;
+    let active = true;
+    document.fonts.ready.then(() => {
+      if (active) measure();
+    });
+    return () => {
+      active = false;
+    };
   }, [measure]);
 
   useEffect(() => {

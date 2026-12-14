@@ -290,6 +290,14 @@ export const TRANSLATIONS = {
     validationCurrentPasswordRequired: 'Please enter your current password.',
     validationInlinePrice: 'Price must be between 0.01 and 10,00,000.',
     validationInlineQty: 'Quantity must be 0 or more.',
+
+    errorBoundaryTitle: 'Something went wrong',
+    errorBoundaryDesc:
+      'An unexpected display error occurred. Reload the page or return to the marketplace.',
+    reloadPageBtn: 'Reload Page',
+    notFoundTitle: 'Page not found',
+    notFoundDesc: 'The page you are looking for does not exist or may have moved.',
+    offlineBanner: 'You are offline — showing cached marketplace listings and price boards.',
   },
   kn: {
     brandSubtitle: 'ಸ್ಥಳೀಯ ರೈತ ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ ವ್ಯವಸ್ಥೆ',
@@ -587,6 +595,15 @@ export const TRANSLATIONS = {
     validationCurrentPasswordRequired: 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.',
     validationInlinePrice: 'ದರ 0.01 ಮತ್ತು 10,00,000 ನಡುವೆ ಇರಬೇಕು.',
     validationInlineQty: 'ಪ್ರಮಾಣ 0 ಅಥವಾ ಅದಕ್ಕಿಂತ ಹೆಚ್ಚಿರಬೇಕು.',
+
+    // TODO(native-review)
+    errorBoundaryTitle: 'ಏನೋ ತಪ್ಪಾಗಿದೆ',
+    errorBoundaryDesc:
+      'ಅನಿರೀಕ್ಷಿತ ದೋಷ ಉಂಟಾಗಿದೆ. ದಯವಿಟ್ಟು ಪುಟವನ್ನು ಮರುಲೋಡ್ ಮಾಡಿ ಅಥವಾ ಮಾರುಕಟ್ಟೆಗೆ ಹಿಂತಿರುಗಿ.',
+    reloadPageBtn: 'ಪುಟವನ್ನು ಮರುಲೋಡ್ ಮಾಡಿ',
+    notFoundTitle: 'ಪುಟ ಕಂಡುಬಂದಿಲ್ಲ',
+    notFoundDesc: 'ನೀವು ಹುಡುಕುತ್ತಿರುವ ಪುಟ ಅಸ್ತಿತ್ವದಲ್ಲಿಲ್ಲ ಅಥವಾ ಸ್ಥಳಾಂತರಗೊಂಡಿರಬಹುದು.',
+    offlineBanner: 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ — ಸಂಗ್ರಹಿಸಿದ ಮಾರುಕಟ್ಟೆ ಪಟ್ಟಿಗಳು ಮತ್ತು ದರಗಳನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.',
   },
 };
 
