@@ -344,23 +344,28 @@ test('migration v3 backfill maps "Tomatoes" to tomato and leaves unmatched rows 
   assert.equal(migrateResult.status, 0, migrateResult.stderr);
 
   const migrated = new Database(v2DbPath);
-  assert.equal(migrated.pragma('user_version', { simple: true }), 3);
+  try {
+    assert.equal(migrated.pragma('user_version', { simple: true }), 4);
 
-  const tomatoRow = migrated.prepare("SELECT catalog_key FROM crops WHERE crop_name = 'Tomatoes'").get();
-  assert.equal(tomatoRow.catalog_key, 'tomato');
+    const farmerRow = migrated.prepare("SELECT token_version FROM farmers WHERE phone = '9845099999'").get();
+    assert.equal(farmerRow.token_version, 1);
 
-  const exoticRow = migrated.prepare("SELECT catalog_key FROM crops WHERE crop_name = 'Exotic Dragon Fruit'").get();
-  assert.equal(exoticRow.catalog_key, null);
+    const tomatoRow = migrated.prepare("SELECT catalog_key FROM crops WHERE crop_name = 'Tomatoes'").get();
+    assert.equal(tomatoRow.catalog_key, 'tomato');
 
-  const tomatoReport = migrated.prepare("SELECT crop_key FROM price_reports WHERE crop_name = 'Tomatoes'").get();
-  assert.equal(tomatoReport.crop_key, 'tomato');
+    const exoticRow = migrated.prepare("SELECT catalog_key FROM crops WHERE crop_name = 'Exotic Dragon Fruit'").get();
+    assert.equal(exoticRow.catalog_key, null);
 
-  const exoticReport = migrated
-    .prepare("SELECT crop_key FROM price_reports WHERE crop_name = 'Exotic Dragon Fruit'")
-    .get();
-  assert.equal(exoticReport.crop_key, 'exotic dragon fruit');
+    const tomatoReport = migrated.prepare("SELECT crop_key FROM price_reports WHERE crop_name = 'Tomatoes'").get();
+    assert.equal(tomatoReport.crop_key, 'tomato');
 
-  migrated.close();
+    const exoticReport = migrated
+      .prepare("SELECT crop_key FROM price_reports WHERE crop_name = 'Exotic Dragon Fruit'")
+      .get();
+    assert.equal(exoticReport.crop_key, 'exotic dragon fruit');
+  } finally {
+    migrated.close();
+  }
 });
 
 test('client cropLabel and marketLabel helpers respect lang="kn" and free-text fallbacks', async () => {

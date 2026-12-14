@@ -152,7 +152,8 @@ function checkPriceOutlier({ catalog_key, crop_name, unit, price, confirm_price 
     .all(crop_key, unit, cutoff);
 
   const distinctFarmers = new Set(rows.map((r) => r.farmer_id).filter((id) => id !== null));
-  if (rows.length < 3 || distinctFarmers.size < 2) {
+  const referenceCount = rows.filter((r) => r.farmer_id === null).length;
+  if (rows.length < 3 || (distinctFarmers.size < 2 && referenceCount < 3)) {
     return null;
   }
 

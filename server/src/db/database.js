@@ -136,6 +136,14 @@ function migrateToV3() {
   }
 }
 
+function migrateToV4() {
+  const farmerColumns = db.prepare('PRAGMA table_info(farmers)').all();
+  const hasTokenVersion = farmerColumns.some((col) => col.name === 'token_version');
+  if (!hasTokenVersion) {
+    db.exec('ALTER TABLE farmers ADD COLUMN token_version INTEGER NOT NULL DEFAULT 1');
+  }
+}
+
 function initSchema() {
   db.exec(`
     CREATE TABLE IF NOT EXISTS farmers (
@@ -145,6 +153,7 @@ function initSchema() {
       password_hash TEXT NOT NULL,
       market_location TEXT NOT NULL,
       stall_timings TEXT NOT NULL,
+      token_version INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -215,6 +224,15 @@ function initSchema() {
       db.pragma('user_version = 3');
     });
     runV3();
+  }
+
+  const postV3Version = db.pragma('user_version', { simple: true });
+  if (postV3Version < 4) {
+    const runV4 = db.transaction(() => {
+      migrateToV4();
+      db.pragma('user_version = 4');
+    });
+    runV4();
   }
 }
 

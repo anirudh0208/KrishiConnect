@@ -46,14 +46,19 @@ function authenticateToken(req, res, next) {
 
   try {
     const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
-    const farmer = db
-      .prepare('SELECT id, full_name, phone, market_location, stall_timings, created_at FROM farmers WHERE id = ?')
+    const row = db
+      .prepare('SELECT id, full_name, phone, market_location, stall_timings, token_version, created_at FROM farmers WHERE id = ?')
       .get(payload.id);
 
-    if (!farmer) {
+    if (!row) {
       return res.status(401).json({ error: 'Farmer account not found.', code: 'AUTH_USER_NOT_FOUND' });
     }
 
+    if (!Number.isInteger(payload.tv) || payload.tv !== row.token_version) {
+      return res.status(401).json({ error: 'Invalid or expired session token.', code: 'AUTH_INVALID_TOKEN' });
+    }
+
+    const { token_version: _tv, ...farmer } = row;
     req.farmer = farmer;
     next();
   } catch (err) {
@@ -66,11 +71,14 @@ function resolveFarmerFromRequest(req) {
   if (!token) return null;
   try {
     const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
-    return (
-      db
-        .prepare('SELECT id, full_name, phone, market_location, stall_timings, created_at FROM farmers WHERE id = ?')
-        .get(payload.id) || null
-    );
+    const row = db
+      .prepare('SELECT id, full_name, phone, market_location, stall_timings, token_version, created_at FROM farmers WHERE id = ?')
+      .get(payload.id);
+    if (!row || !Number.isInteger(payload.tv) || payload.tv !== row.token_version) {
+      return null;
+    }
+    const { token_version: _tv, ...farmer } = row;
+    return farmer;
   } catch {
     return null;
   }

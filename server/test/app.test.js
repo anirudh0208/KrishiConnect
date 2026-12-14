@@ -205,6 +205,23 @@ test('password change rejects a wrong current password and updates with the righ
     }),
   });
   assert.equal(okRes.status, 200);
+  const okBody = await okRes.json();
+  assert.ok(okBody.token);
+  assert.match(okRes.headers.get('set-cookie') || '', /kc_token=/);
+
+  // Prior JWT from before password change must be rejected immediately
+  const staleMeRes = await fetch(`${baseUrl}/api/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  assert.equal(staleMeRes.status, 401);
+  const staleMeBody = await staleMeRes.json();
+  assert.equal(staleMeBody.code, 'AUTH_INVALID_TOKEN');
+
+  // Refreshed JWT issued on password change remains valid
+  const refreshedMeRes = await fetch(`${baseUrl}/api/auth/me`, {
+    headers: { Authorization: `Bearer ${okBody.token}` },
+  });
+  assert.equal(refreshedMeRes.status, 200);
 
   const newLoginRes = await fetch(`${baseUrl}/api/auth/login`, {
     method: 'POST',
@@ -242,6 +259,11 @@ test('helmet CSP allows self, fonts.googleapis.com and fonts.gstatic.com', async
   assert.match(csp, /'self'/);
   assert.match(csp, /fonts\.googleapis\.com/);
   assert.match(csp, /fonts\.gstatic\.com/);
+
+  const permissionsPolicy = res.headers.get('permissions-policy') || '';
+  assert.match(permissionsPolicy, /camera=\(\)/);
+  assert.match(permissionsPolicy, /geolocation=\(\)/);
+  assert.match(permissionsPolicy, /microphone=\(self\)/);
 });
 
 test('reset-password.js resets a farmer password in SQLite', async () => {
@@ -477,6 +499,53 @@ test('outlier guard returns 422 PRICE_OUTLIER for 3800 vs median 38 and succeeds
       price: 3800,
       unit: 'kg',
       quantity: 20,
+      market_location: 'Hassan Farmers Mandi',
+      confirm_price: true,
+    }),
+  });
+  assert.equal(confirmedRes.status, 201);
+});
+
+test('outlier guard returns 422 PRICE_OUTLIER when >= 3 reference reports (farmer_id IS NULL) exist', async () => {
+  const login1 = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phone: '9876543210', password: 'AdminResetPass123' }),
+  });
+  assert.equal(login1.status, 200);
+  const { token: token1 } = await login1.json();
+
+  for (const offset of [-1, -2, -3]) {
+    db.prepare(
+      `INSERT INTO price_reports (farmer_id, crop_key, crop_name, market_location, unit, price, reported_date, source)
+       VALUES (NULL, 'okra', 'Ladies Finger (Okra)', 'Hassan Farmers Mandi', 'kg', 40, ?, 'demo')`
+    ).run(addDaysIST(todayIST(), offset));
+  }
+
+  const outlierRes = await fetch(`${baseUrl}/api/crops`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token1}` },
+    body: JSON.stringify({
+      catalog_key: 'okra',
+      price: 500,
+      unit: 'kg',
+      quantity: 10,
+      market_location: 'Hassan Farmers Mandi',
+    }),
+  });
+  assert.equal(outlierRes.status, 422);
+  const outlierBody = await outlierRes.json();
+  assert.equal(outlierBody.code, 'PRICE_OUTLIER');
+  assert.equal(outlierBody.median, 40);
+
+  const confirmedRes = await fetch(`${baseUrl}/api/crops`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token1}` },
+    body: JSON.stringify({
+      catalog_key: 'okra',
+      price: 500,
+      unit: 'kg',
+      quantity: 10,
       market_location: 'Hassan Farmers Mandi',
       confirm_price: true,
     }),

@@ -7,6 +7,8 @@
     "dev": "vite",
     "check:i18n": "node scripts/check-i18n.mjs",
     "test:glass": "node --test test/glassMode.test.mjs",
+    "test:voice": "node --test test/voiceInput.test.mjs",
+    "test": "node --test test/*.test.mjs",
     "build": "node scripts/check-i18n.mjs && vite build",
     "preview": "vite preview"
   },

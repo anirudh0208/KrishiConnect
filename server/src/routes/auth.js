@@ -38,10 +38,14 @@ function isValidPhone(phone) {
 }
 
 function issueToken(farmer) {
-  return jwt.sign({ id: farmer.id, phone: farmer.phone }, JWT_SECRET, {
-    algorithm: 'HS256',
-    expiresIn: '7d',
-  });
+  return jwt.sign(
+    { id: farmer.id, phone: farmer.phone, tv: farmer.token_version ?? 1 },
+    JWT_SECRET,
+    {
+      algorithm: 'HS256',
+      expiresIn: '7d',
+    }
+  );
 }
 
 const loginLimiter = rateLimit({
@@ -103,11 +107,12 @@ router.post('/register', registerLimiter, validateBody(registerSchema), (req, re
     )
     .run(full_name, phone, password_hash, market_location, stall_timings);
 
-  const farmer = db
-    .prepare('SELECT id, full_name, phone, market_location, stall_timings, created_at FROM farmers WHERE id = ?')
+  const farmerRow = db
+    .prepare('SELECT id, full_name, phone, market_location, stall_timings, token_version, created_at FROM farmers WHERE id = ?')
     .get(result.lastInsertRowid);
 
-  const token = issueToken(farmer);
+  const { token_version: _tv, ...farmer } = farmerRow;
+  const token = issueToken(farmerRow);
   res.cookie(COOKIE_NAME, token, getCookieOptions());
   return res.status(201).json({ token, farmer });
 });
@@ -134,7 +139,7 @@ router.post('/login', loginLimiter, validateBody(loginSchema), (req, res) => {
     created_at: farmerRow.created_at,
   };
 
-  const token = issueToken(farmer);
+  const token = issueToken({ ...farmer, token_version: farmerRow.token_version });
   res.cookie(COOKIE_NAME, token, getCookieOptions());
   return res.json({ token, farmer });
 });
@@ -198,15 +203,28 @@ router.put('/password', authenticateToken, validateBody(passwordUpdateSchema), (
       .json({ error: 'New password must be at least 8 characters.', code: 'WEAK_PASSWORD' });
   }
 
-  const farmerRow = db.prepare('SELECT id, password_hash FROM farmers WHERE id = ?').get(req.farmer.id);
+  const farmerRow = db
+    .prepare('SELECT id, phone, password_hash, token_version FROM farmers WHERE id = ?')
+    .get(req.farmer.id);
   if (!farmerRow || !bcrypt.compareSync(current_password, farmerRow.password_hash)) {
     return res.status(400).json({ error: 'Current password is incorrect.', code: 'WRONG_PASSWORD' });
   }
 
   const newHash = bcrypt.hashSync(new_password, 10);
-  db.prepare('UPDATE farmers SET password_hash = ? WHERE id = ?').run(newHash, req.farmer.id);
+  const nextTokenVersion = (farmerRow.token_version || 1) + 1;
+  db.prepare('UPDATE farmers SET password_hash = ?, token_version = ? WHERE id = ?').run(
+    newHash,
+    nextTokenVersion,
+    req.farmer.id
+  );
 
-  return res.json({ message: 'Password updated successfully.' });
+  const refreshedToken = issueToken({
+    id: farmerRow.id,
+    phone: farmerRow.phone,
+    token_version: nextTokenVersion,
+  });
+  res.cookie(COOKIE_NAME, refreshedToken, getCookieOptions());
+  return res.json({ message: 'Password updated successfully.', token: refreshedToken });
 });
 
 module.exports = router;

@@ -298,6 +298,49 @@ export const TRANSLATIONS = {
     notFoundTitle: 'Page not found',
     notFoundDesc: 'The page you are looking for does not exist or may have moved.',
     offlineBanner: 'You are offline — showing cached marketplace listings and price boards.',
+
+    speakToAddCropBtn: 'Speak to Add Crop',
+    voiceModalTitle: 'Speak to Add Crop',
+    voiceSpeechLangAria: 'Speech recognition language',
+    voiceListeningPrompt: 'Tap the mic and speak your crop, price, and quantity',
+    voiceListeningActive: 'Listening... Speak clearly',
+    voiceExamplePrompt: 'Example: "Tomato, 40 rupees, 50 kg"',
+    voiceTapToSpeak: 'Tap mic to speak',
+    voiceTapToStop: 'Tap to stop listening',
+    voiceTranscriptLabel: 'Heard speech',
+    voiceManualFallbackLabel: 'Or type what you want to say',
+    voiceManualFallbackPlaceholder: 'e.g., Tomato 40 rupees 50 kg',
+    voiceParsePhraseBtn: 'Fill Details',
+    voiceOpenManualFormBtn: 'Use Full Form Instead',
+    voiceUnsupportedMsg:
+      'Voice recognition is not supported in this browser. Type your crop phrase below or use the full form.',
+    voicePermissionDeniedMsg:
+      'Microphone access was blocked. Allow microphone permission in Chrome and Windows Privacy settings, then reload, or type below.',
+    voiceServiceBlockedMsg:
+      'Browser speech recognition service is unavailable or blocked. Please use Chrome speech support or type below.',
+    voiceNoSpeechMsg: 'No speech detected. Tap the mic and try speaking closer to the phone.',
+    voiceNoMicMsg: 'No microphone was found on this device.',
+    voiceNetworkErrorMsg: 'Voice service had a network error. Please try again or type below.',
+    voiceUnknownErrorMsg: 'Could not start voice recognition. Please try again.',
+    voiceConfirmHeading: 'Check your crop listing',
+    voiceMissingFieldHint: 'Missing — please fill or adjust before posting',
+    voiceSelectCropPrompt: 'Tap to choose crop',
+    voiceDecreasePriceAria: 'Decrease price',
+    voiceIncreasePriceAria: 'Increase price',
+    voiceDecreaseQtyAria: 'Decrease quantity',
+    voiceIncreaseQtyAria: 'Increase quantity',
+    voiceReplayBtn: 'Replay',
+    voiceMuteAudioAria: 'Mute voice readback',
+    voiceUnmuteAudioAria: 'Unmute voice readback',
+    voiceConfirmAndPostBtn: 'Confirm & Post',
+    voicePostingBtn: 'Posting...',
+    voiceTryAgainBtn: 'Try Again',
+    voiceReadbackTemplate:
+      '{crop}, {price} rupees per {unit}, {quantity} {unit}. Tap green to post or red to try again.',
+    voiceReadbackIncomplete:
+      'Some details are missing. Please check and fill the highlighted fields.',
+    voiceOutlierSpokenWarning:
+      'Warning: typical price is {price} rupees per {unit}. Are you sure you want to post {submittedPrice} rupees?',
   },
   kn: {
     brandSubtitle: 'ಸ್ಥಳೀಯ ರೈತ ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ ವ್ಯವಸ್ಥೆ',
@@ -604,6 +647,50 @@ export const TRANSLATIONS = {
     notFoundTitle: 'ಪುಟ ಕಂಡುಬಂದಿಲ್ಲ',
     notFoundDesc: 'ನೀವು ಹುಡುಕುತ್ತಿರುವ ಪುಟ ಅಸ್ತಿತ್ವದಲ್ಲಿಲ್ಲ ಅಥವಾ ಸ್ಥಳಾಂತರಗೊಂಡಿರಬಹುದು.',
     offlineBanner: 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ — ಸಂಗ್ರಹಿಸಿದ ಮಾರುಕಟ್ಟೆ ಪಟ್ಟಿಗಳು ಮತ್ತು ದರಗಳನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.',
+
+    // TODO(native-review)
+    speakToAddCropBtn: 'ಮಾತನಾಡಿ ಬೆಳೆ ಸೇರಿಸಿ',
+    voiceModalTitle: 'ಮಾತಿನ ಮೂಲಕ ಬೆಳೆ ಸೇರಿಸಿ',
+    voiceSpeechLangAria: 'ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಭಾಷೆ',
+    voiceListeningPrompt: 'ಮೈಕ್ ಒತ್ತಿ ಬೆಳೆ, ದರ ಮತ್ತು ಪ್ರಮಾಣವನ್ನು ಹೇಳಿ',
+    voiceListeningActive: 'ಕೇಳಿಸಿಕೊಳ್ಳಲಾಗುತ್ತಿದೆ... ಸ್ಪಷ್ಟವಾಗಿ ಮಾತನಾಡಿ',
+    voiceExamplePrompt: 'ಉದಾಹರಣೆ: "ಟೊಮೇಟೊ, 40 ರೂಪಾಯಿ, 50 ಕೆಜಿ"',
+    voiceTapToSpeak: 'ಮಾತನಾಡಲು ಮೈಕ್ ಒತ್ತಿ',
+    voiceTapToStop: 'ನಿಲ್ಲಿಸಲು ಒತ್ತಿ',
+    voiceTranscriptLabel: 'ಕೇಳಿದ ಮಾತು',
+    voiceManualFallbackLabel: 'ಅಥವಾ ನೀವು ಹೇಳಲು ಬಯಸಿದ್ದನ್ನು ಟೈಪ್ ಮಾಡಿ',
+    voiceManualFallbackPlaceholder: 'ಉದಾ., ಟೊಮೇಟೊ 40 ರೂಪಾಯಿ 50 ಕೆಜಿ',
+    voiceParsePhraseBtn: 'ವಿವರಗಳನ್ನು ತುಂಬಿಸಿ',
+    voiceOpenManualFormBtn: 'ಪೂರ್ಣ ಫಾರ್ಮ್ ಬಳಸಿ',
+    voiceUnsupportedMsg:
+      'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಬೆಂಬಲಿತವಾಗಿಲ್ಲ. ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಪೂರ್ಣ ಫಾರ್ಮ್ ಬಳಸಿ.',
+    voicePermissionDeniedMsg:
+      'ಮೈಕ್ರೋಫೋನ್ ಅನುಮತಿಯನ್ನು ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ. ಕ್ರೋಮ್ ಮತ್ತು ವಿಂಡೋಸ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಅನುಮತಿ ನೀಡಿ ಪುಟವನ್ನು ಮರುಲೋಡ್ ಮಾಡಿ, ಅಥವಾ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
+    voiceServiceBlockedMsg:
+      'ಬ್ರೌಸರ್ ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಸೇವೆ ಲಭ್ಯವಿಲ್ಲ ಅಥವಾ ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
+    voiceNoSpeechMsg: 'ಧ್ವನಿ ಕೇಳಿಸಲಿಲ್ಲ. ಮೈಕ್ ಒತ್ತಿ ಫೋನ್ ಹತ್ತಿರ ಸ್ಪಷ್ಟವಾಗಿ ಮಾತನಾಡಿ.',
+    voiceNoMicMsg: 'ಈ ಸಾಧನದಲ್ಲಿ ಮೈಕ್ರೋಫೋನ್ ಕಂಡುಬಂದಿಲ್ಲ.',
+    voiceNetworkErrorMsg: 'ಧ್ವನಿ ಸೇವೆಯಲ್ಲಿ ನೆಟ್‌ವರ್ಕ್ ದೋಷ ಉಂಟಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
+    voiceUnknownErrorMsg: 'ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಪ್ರಾರಂಭಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    voiceConfirmHeading: 'ನಿಮ್ಮ ಬೆಳೆ ಪಟ್ಟಿಯನ್ನು ಪರಿಶೀಲಿಸಿ',
+    voiceMissingFieldHint: 'ಕಾಣೆಯಾಗಿದೆ — ಪೋಸ್ಟ್ ಮಾಡುವ ಮೊದಲು ಭರ್ತಿ ಮಾಡಿ',
+    voiceSelectCropPrompt: 'ಬೆಳೆ ಆಯ್ಕೆಮಾಡಲು ಒತ್ತಿ',
+    voiceDecreasePriceAria: 'ದರ ಕಡಿಮೆ ಮಾಡಿ',
+    voiceIncreasePriceAria: 'ದರ ಹೆಚ್ಚಿಸಿ',
+    voiceDecreaseQtyAria: 'ಪ್ರಮಾಣ ಕಡಿಮೆ ಮಾಡಿ',
+    voiceIncreaseQtyAria: 'ಪ್ರಮಾಣ ಹೆಚ್ಚಿಸಿ',
+    voiceReplayBtn: 'ಮತ್ತೆ ಕೇಳಿ',
+    voiceMuteAudioAria: 'ಧ್ವನಿ ಓದುವಿಕೆ ಮ್ಯೂಟ್ ಮಾಡಿ',
+    voiceUnmuteAudioAria: 'ಧ್ವನಿ ಓದುವಿಕೆ ಆನ್ ಮಾಡಿ',
+    voiceConfirmAndPostBtn: 'ದೃಢೀಕರಿಸಿ & ಪೋಸ್ಟ್ ಮಾಡಿ',
+    voicePostingBtn: 'ಪೋಸ್ಟ್ ಮಾಡಲಾಗುತ್ತಿದೆ...',
+    voiceTryAgainBtn: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
+    voiceReadbackTemplate:
+      '{crop}, ಪ್ರತಿ {unit} ಗೆ {price} ರೂಪಾಯಿ, {quantity} {unit}. ಪೋಸ್ಟ್ ಮಾಡಲು ಹಸಿರು ಬಟನ್ ಒತ್ತಿ ಅಥವಾ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಕೆಂಪು ಬಟನ್ ಒತ್ತಿ.',
+    voiceReadbackIncomplete:
+      'ಕೆಲವು ವಿವರಗಳು ಕಾಣೆಯಾಗಿವೆ. ದಯವಿಟ್ಟು ಗುರುತಿಸಲಾದ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಭರ್ತಿ ಮಾಡಿ.',
+    voiceOutlierSpokenWarning:
+      'ಎಚ್ಚರಿಕೆ: ಸಾಮಾನ್ಯ ದರ ಪ್ರತಿ {unit} ಗೆ {price} ರೂಪಾಯಿ ಆಗಿದೆ. ನೀವು ಖಚಿತವಾಗಿ {submittedPrice} ರೂಪಾಯಿ ಪೋಸ್ಟ್ ಮಾಡಲು ಬಯಸುವಿರಾ?',
   },
 };
 

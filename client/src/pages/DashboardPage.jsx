@@ -6,6 +6,7 @@ import {
   Clock,
   Edit3,
   KeyRound,
+  Mic,
   Plus,
   Settings,
   Sprout,
@@ -35,6 +36,7 @@ import MarketSelect from '../components/MarketSelect';
 import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import StallTimingsInput from '../components/StallTimingsInput';
+import VoiceAddCropModal from '../components/VoiceAddCropModal';
 import { EmptyState } from '../components/Feedback';
 
 const EMPTY_CROP_FORM = {
@@ -81,6 +83,7 @@ export default function DashboardPage() {
   const [confirmingAll, setConfirmingAll] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [voiceModalOpen, setVoiceModalOpen] = useState(false);
   const [editingCrop, setEditingCrop] = useState(null);
   const [cropForm, setCropForm] = useState(EMPTY_CROP_FORM);
   const [cropFieldErrors, setCropFieldErrors] = useState({});
@@ -679,8 +682,16 @@ export default function DashboardPage() {
           </Link>
           <button
             type="button"
+            onClick={() => setVoiceModalOpen(true)}
+            className="min-h-[52px] inline-flex items-center gap-2.5 px-6 py-3 rounded-full text-sm sm:text-base font-semibold bg-gradient-to-b from-emerald-600 to-emerald-800 hover:from-emerald-700 hover:to-emerald-900 text-white shadow-md shadow-emerald-900/15 transition-all active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500/30 focus:outline-none cursor-pointer"
+          >
+            <Mic className="w-5 h-5" />
+            <span>{t('speakToAddCropBtn')}</span>
+          </button>
+          <button
+            type="button"
             onClick={openAddModal}
-            className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium glass-btn-primary transition-all active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500/30 focus:outline-none cursor-pointer"
+            className="min-h-[48px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium glass-btn-primary transition-all active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500/30 focus:outline-none cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>{t('addNewCropBtn')}</span>
@@ -781,14 +792,24 @@ export default function DashboardPage() {
             title={t('noFarmerCropsTitle')}
             description={t('noFarmerCropsDesc')}
             action={
-              <button
-                type="button"
-                onClick={openAddModal}
-                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium glass-btn-primary active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500/30 focus:outline-none cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>{t('addNewCropBtn')}</span>
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setVoiceModalOpen(true)}
+                  className="min-h-[52px] inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm sm:text-base font-semibold bg-gradient-to-b from-emerald-600 to-emerald-800 hover:from-emerald-700 hover:to-emerald-900 text-white shadow-md shadow-emerald-900/15 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500/30 focus:outline-none cursor-pointer"
+                >
+                  <Mic className="w-5 h-5" />
+                  <span>{t('speakToAddCropBtn')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={openAddModal}
+                  className="min-h-[48px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium glass-btn-primary active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500/30 focus:outline-none cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{t('addNewCropBtn')}</span>
+                </button>
+              </div>
             }
           />
         ) : (
@@ -1774,6 +1795,26 @@ export default function DashboardPage() {
           </div>
         </form>
       </Modal>
+
+      {/* Voice Add Crop Modal */}
+      <VoiceAddCropModal
+        open={voiceModalOpen}
+        onClose={() => setVoiceModalOpen(false)}
+        catalogCrops={catalogCrops}
+        markets={markets}
+        farmerMarketLocation={farmer?.market_location || ''}
+        onCropCreated={(created) => {
+          setCrops((prev) => [created, ...prev]);
+          setDrafts((prev) => ({
+            ...prev,
+            [created.id]: {
+              price: String(created.price),
+              quantity: String(created.quantity),
+            },
+          }));
+        }}
+        onSwitchToManualForm={openAddModal}
+      />
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog

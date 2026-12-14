@@ -53,7 +53,7 @@ app.use(
 );
 
 app.use((req, res, next) => {
-  res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=()');
+  res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=(self)');
   next();
 });
 
