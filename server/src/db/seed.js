@@ -1,4 +1,5 @@
 const path = require('path');
+const crypto = require('crypto');
 if (require.main === module) {
   require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env') });
 }
@@ -25,13 +26,25 @@ function generatePriceSeries({ basePrice, dailySlope, volatility, days = 30 }) {
   return points;
 }
 
-function seedDatabase() {
+function seedDatabase({ allowGeneratedPassword = false, forceOnEmptyCrops = false } = {}) {
   const demoPassword =
-    process.env.DEMO_PASSWORD || (process.env.NODE_ENV !== 'production' ? 'farmer123' : '');
+    process.env.DEMO_PASSWORD ||
+    (process.env.NODE_ENV !== 'production'
+      ? 'farmer123'
+      : allowGeneratedPassword
+        ? crypto.randomBytes(24).toString('hex')
+        : '');
 
-  const existingFarmers = db.prepare('SELECT COUNT(*) AS count FROM farmers').get();
-  if (existingFarmers.count > 0) {
-    return { seeded: false, reason: 'Database already populated' };
+  if (forceOnEmptyCrops) {
+    const existingCrops = db.prepare('SELECT COUNT(*) AS count FROM crops').get();
+    if (existingCrops.count > 0) {
+      return { seeded: false, reason: 'Database already populated' };
+    }
+  } else {
+    const existingFarmers = db.prepare('SELECT COUNT(*) AS count FROM farmers').get();
+    if (existingFarmers.count > 0) {
+      return { seeded: false, reason: 'Database already populated' };
+    }
   }
 
   if (!demoPassword) {
@@ -76,7 +89,9 @@ function seedDatabase() {
   const insertFarmer = db.prepare(`
     INSERT INTO farmers (full_name, phone, password_hash, market_location, stall_timings)
     VALUES (@full_name, @phone, @password_hash, @market_location, @stall_timings)
+    ON CONFLICT(phone) DO NOTHING
   `);
+  const selectFarmerByPhone = db.prepare('SELECT id FROM farmers WHERE phone = ?');
 
   const farmerIds = {};
   const insertFarmersTx = db.transaction(() => {
@@ -85,7 +100,8 @@ function seedDatabase() {
         ...f,
         password_hash: demoPasswordHash,
       });
-      farmerIds[f.full_name] = result.lastInsertRowid;
+      farmerIds[f.full_name] =
+        result.changes > 0 ? result.lastInsertRowid : selectFarmerByPhone.get(f.phone).id;
     }
   });
   insertFarmersTx();
@@ -376,26 +392,32 @@ function seedDatabase() {
     )
   `);
 
-  const insertReportsTx = db.transaction(() => {
-    for (const cfg of trackedHistoryConfigs) {
-      const series = generatePriceSeries(cfg);
-      const catalogMatch = aliasLookup.get(normaliseCropKey(cfg.crop_name));
-      const crop_key = catalogMatch ? catalogMatch.key : normaliseCropKey(cfg.crop_name);
-      for (const point of series) {
-        insertReport.run({
-          farmer_id: null,
-          crop_key,
-          crop_name: cfg.crop_name,
-          market_location: cfg.market_location,
-          unit: cfg.unit,
-          price: point.price,
-          reported_date: point.recorded_date,
-          source: 'demo',
-        });
+  const existingDemoReports = db
+    .prepare("SELECT COUNT(*) AS count FROM price_reports WHERE source = 'demo'")
+    .get();
+
+  if (existingDemoReports.count === 0) {
+    const insertReportsTx = db.transaction(() => {
+      for (const cfg of trackedHistoryConfigs) {
+        const series = generatePriceSeries(cfg);
+        const catalogMatch = aliasLookup.get(normaliseCropKey(cfg.crop_name));
+        const crop_key = catalogMatch ? catalogMatch.key : normaliseCropKey(cfg.crop_name);
+        for (const point of series) {
+          insertReport.run({
+            farmer_id: null,
+            crop_key,
+            crop_name: cfg.crop_name,
+            market_location: cfg.market_location,
+            unit: cfg.unit,
+            price: point.price,
+            reported_date: point.recorded_date,
+            source: 'demo',
+          });
+        }
       }
-    }
-  });
-  insertReportsTx();
+    });
+    insertReportsTx();
+  }
 
   return { seeded: true };
 }

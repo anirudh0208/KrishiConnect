@@ -333,6 +333,72 @@ test('production mode sets Secure cookie, never auto-seeds demo data, and sets s
   }
 });
 
+test('AUTO_SEED_ON_EMPTY=true seeds catalog, crops, and price_reports in production without DEMO_PASSWORD', async () => {
+  const serverRoot = path.join(__dirname, '..');
+  const autoSeedDbPath = path.join(tmpDir, 'nested', 'auto-seed.db');
+  const childEnv = {
+    ...process.env,
+    NODE_ENV: 'production',
+    PORT: '0',
+    JWT_SECRET: 'prod-autoseed-secret-well-over-32-characters-long',
+    DB_PATH: autoSeedDbPath,
+    SEED_DEMO_DATA: 'false',
+    AUTO_SEED_ON_EMPTY: 'true',
+    ALLOWED_ORIGINS: 'http://localhost:5000',
+  };
+  delete childEnv.DEMO_PASSWORD;
+
+  const child = spawn(process.execPath, ['src/index.js'], {
+    cwd: serverRoot,
+    env: childEnv,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  try {
+    const port = await new Promise((resolve, reject) => {
+      let stdout = '';
+      let stderr = '';
+      const timer = setTimeout(() => reject(new Error(`Server start timeout. stderr: ${stderr}`)), 6000);
+      child.stdout.on('data', (chunk) => {
+        stdout += chunk.toString();
+        const match = stdout.match(/Server listening on http:\/\/0\.0\.0\.0:(\d+)/);
+        if (match) {
+          clearTimeout(timer);
+          resolve(Number(match[1]));
+        }
+      });
+      child.stderr.on('data', (chunk) => {
+        stderr += chunk.toString();
+      });
+      child.on('exit', (code) => {
+        clearTimeout(timer);
+        reject(new Error(`Server exited early (${code}): ${stderr}`));
+      });
+    });
+
+    const prodBase = `http://127.0.0.1:${port}`;
+
+    const cropsRes = await fetch(`${prodBase}/api/crops`);
+    assert.equal(cropsRes.status, 200);
+    const cropsBody = await cropsRes.json();
+    assert.ok(cropsBody.crops.length >= 10);
+
+    const refRes = await fetch(`${prodBase}/api/reference`);
+    assert.equal(refRes.status, 200);
+    const refBody = await refRes.json();
+    assert.ok(refBody.crops.length >= 40);
+    assert.ok(refBody.markets.length >= 15);
+
+    const trendsRes = await fetch(`${prodBase}/api/price-trends?crop=coffee&days=30`);
+    assert.equal(trendsRes.status, 200);
+    const trendsBody = await trendsRes.json();
+    assert.equal(trendsBody.insufficientData, false);
+    assert.ok(trendsBody.points.length >= 10);
+  } finally {
+    child.kill();
+  }
+});
+
 test('startup fails fast on invalid ALLOWED_ORIGINS or PORT', () => {
   const serverRoot = path.join(__dirname, '..');
   const badOrigin = spawnSync(process.execPath, ['src/index.js'], {

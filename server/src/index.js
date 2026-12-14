@@ -12,6 +12,7 @@ const { rateLimit } = require('express-rate-limit');
 const { validateEnv } = require('./config/env');
 const { logger, httpLogger } = require('./utils/logger');
 const { db, DB_PATH, closeDatabase } = require('./db/database');
+const { seedReferenceData } = require('./db/referenceData');
 const { seedDatabase } = require('./db/seed');
 const { createCsrfOriginMiddleware } = require('./middleware/csrf');
 const authRoutes = require('./routes/auth');
@@ -87,11 +88,21 @@ const apiLimiter = rateLimit({
 app.use('/api', apiLimiter);
 app.use('/api', createCsrfOriginMiddleware(envConfig.allowedOrigins));
 
-// Never auto-seed demo farmers or listings in production; seeding is strictly manual via CLI
+// Never auto-seed demo farmers or listings via SEED_DEMO_DATA in production; seeding is strictly manual via CLI
 if (envConfig.nodeEnv === 'production' && process.env.SEED_DEMO_DATA === 'true') {
   logger.warn('SEED_DEMO_DATA=true is ignored in production mode. Run CLI seeding manually if intended.');
 } else if (envConfig.nodeEnv !== 'production' && process.env.SEED_DEMO_DATA === 'true') {
   seedDatabase();
+}
+
+// Explicit opt-in for ephemeral filesystems (e.g. Render free tier): seed catalog, markets, sample crops, and price_reports when crops table is empty
+if (process.env.AUTO_SEED_ON_EMPTY === 'true') {
+  const existingCrops = db.prepare('SELECT COUNT(*) AS count FROM crops').get();
+  if (existingCrops.count === 0) {
+    seedReferenceData(db);
+    const seedResult = seedDatabase({ allowGeneratedPassword: true, forceOnEmptyCrops: true });
+    logger.info({ seedResult }, 'Auto-seeded empty database on startup');
+  }
 }
 
 app.get('/api/health', (req, res) => {
