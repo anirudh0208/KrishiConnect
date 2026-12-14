@@ -386,13 +386,16 @@
       inset 0 1px 0 rgb(255 255 255 / .95);
   }
 
-  /* Solid opaque mobile navigation drawer so underlying page text never bleeds through */
+  /* Frosted high-opacity mobile navigation drawer (Liquid Glass surface without bleed-through) */
   .lg-mobile-menu {
-    background-color: #FFFFFF;
-    border: 1px solid rgb(15 23 42 / .14);
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(24px) saturate(170%);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    border: 1px solid rgb(255 255 255 / .95);
     box-shadow:
-      0 24px 52px rgb(15 23 42 / .24),
-      0 4px 12px rgb(15 23 42 / .08);
+      0 24px 52px rgb(15 23 42 / .22),
+      0 0 0 1px rgb(15 23 42 / .08),
+      inset 0 1px 0 rgb(255 255 255);
   }
 
   /* ============================================================
@@ -506,7 +509,8 @@ html[data-glass='off'] .glass-navbar,
 html[data-glass='off'] .lg-pill,
 html[data-glass='off'] .lg-modal,
 html[data-glass='off'] .lg-toast,
-html[data-glass='off'] .lg-menu {
+html[data-glass='off'] .lg-menu,
+html[data-glass='off'] .lg-mobile-menu {
   /* Off is opaque: at 0.94 a full-screen modal still ghosts the page behind it. */
   background: #FFFFFF;
   backdrop-filter: none;
@@ -669,6 +673,27 @@ html[data-glass='off'] .lg-hills {
     border-color: #0B3D22;
     color: #0B3D22;
     box-shadow: 0 0 0 2px #0B3D22;
+  }
+}
+
+/* Suppress native <select> dropdown triangle across all engines when custom chevron is used */
+select.lg-select,
+select.appearance-none {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-image: none;
+}
+
+select.lg-select::-ms-expand,
+select.appearance-none::-ms-expand {
+  display: none;
+}
+
+@supports (appearance: base-select) {
+  select.lg-select::picker-icon,
+  select.appearance-none::picker-icon {
+    display: none;
   }
 }
 

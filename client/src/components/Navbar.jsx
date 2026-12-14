@@ -45,24 +45,24 @@ export default function Navbar() {
         <div
           aria-hidden="true"
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-30 bg-slate-950/45 backdrop-blur-xs md:hidden"
+          className="fixed inset-0 z-40 bg-black/20 backdrop-blur-[2px] md:hidden"
         />
       )}
-      <header className="fixed top-3 inset-x-0 z-40 px-4 sm:px-6 lg:px-8">
+      <header className="fixed top-3 inset-x-0 z-50 px-3 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
-        <LiquidGlass className="glass-navbar rounded-[22px] px-3 sm:px-5 h-16 flex items-center justify-between gap-3">
+        <LiquidGlass className="glass-navbar rounded-[22px] px-2.5 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-3">
           {/* Brand */}
           <Link
             to="/"
-            className="min-h-[44px] flex items-center gap-3 shrink-0 group focus-visible:ring-2 focus-visible:ring-emerald-500/30 focus:outline-none rounded-xl"
+            className="min-h-[44px] min-w-0 flex items-center gap-2 sm:gap-3 shrink group focus-visible:ring-2 focus-visible:ring-emerald-500/30 focus:outline-none rounded-xl"
           >
             <img
               src="/logo.png"
               alt={t('logoAlt')}
-              className="w-10 h-10 rounded-xl object-cover shadow-sm transition-transform duration-200 group-hover:scale-105"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover shadow-sm shrink-0 transition-transform duration-200 group-hover:scale-105"
             />
-            <div>
-              <span className="font-bold text-[#111827] text-base tracking-tight block leading-none">
+            <div className="min-w-0">
+              <span className="font-bold text-[#111827] text-sm sm:text-base tracking-tight block leading-none truncate">
                 {t('brandName')}
               </span>
               <span className="text-[11px] text-[#4B5563] hidden lg:block mt-0.5 leading-none">
@@ -127,7 +127,7 @@ export default function Navbar() {
           </div>
 
           {/* Mobile controls */}
-          <div className="md:hidden flex items-center gap-2">
+          <div className="md:hidden flex items-center gap-1.5 shrink-0">
             <LanguageToggle />
             <button
               ref={menuBtnRef}
@@ -143,11 +143,11 @@ export default function Navbar() {
           </div>
         </LiquidGlass>
 
-        {/* Collapsible mobile drawer with solid white surface */}
+        {/* Collapsible mobile drawer with crisp frosted Liquid Glass surface */}
         {mobileOpen && (
           <div
             id={mobileMenuId}
-            className="md:hidden mt-2 bg-white lg-mobile-menu rounded-[22px] p-3.5 flex flex-col gap-2.5 max-h-[calc(100dvh-6rem)] overflow-y-auto animate-glass-in"
+            className="md:hidden relative z-50 mt-2 bg-white/95 lg-mobile-menu rounded-[22px] p-3.5 flex flex-col gap-2.5 max-h-[calc(100dvh-6rem)] overflow-y-auto animate-glass-in"
           >
             <nav aria-label={t('primaryNavAria')} className="flex flex-col gap-1.5">
               {[

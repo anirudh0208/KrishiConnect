@@ -56,11 +56,16 @@ export default function NativeSelect({
         }}
         className={`w-full min-h-[44px] appearance-none ${
           Icon ? 'pl-10' : 'pl-4'
-        } pr-9 py-2 rounded-full lg-select text-base sm:text-sm font-medium transition-all focus-visible:ring-2 focus-visible:ring-emerald-500/25 focus:outline-none ${
+        } pr-10 py-2 rounded-full lg-select text-base sm:text-sm font-medium transition-all focus-visible:ring-2 focus-visible:ring-emerald-500/25 focus:outline-none ${
           ariaInvalid ? 'border-red-400 focus-visible:ring-red-500/25' : ''
         } ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'} ${
           hasMatch ? 'text-[#111827]' : 'text-[#4B5563]'
         }`}
+        style={{
+          WebkitAppearance: 'none',
+          MozAppearance: 'none',
+          appearance: 'none',
+        }}
       >
         {(!hasMatch || placeholder) && (
           <option value="" disabled hidden={hasMatch}>
