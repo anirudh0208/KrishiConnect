@@ -375,7 +375,7 @@
       0 14px 34px rgb(127 29 29 / .16);
   }
 
-  /* Floating menu / popover (GlassSelect-style dropdown & mobile nav drawer) */
+  /* Floating menu / popover (GlassSelect-style dropdown) */
   .lg-menu {
     background: rgb(255 255 255 / .96);
     backdrop-filter: blur(20px) saturate(160%);
@@ -384,6 +384,15 @@
     box-shadow:
       0 20px 48px rgb(15 23 42 / .18),
       inset 0 1px 0 rgb(255 255 255 / .95);
+  }
+
+  /* Solid opaque mobile navigation drawer so underlying page text never bleeds through */
+  .lg-mobile-menu {
+    background-color: #FFFFFF;
+    border: 1px solid rgb(15 23 42 / .14);
+    box-shadow:
+      0 24px 52px rgb(15 23 42 / .24),
+      0 4px 12px rgb(15 23 42 / .08);
   }
 
   /* ============================================================
@@ -649,6 +658,7 @@ html[data-glass='off'] .lg-hills {
   .lg-input,
   .lg-select,
   .lg-menu,
+  .lg-mobile-menu,
   .lg-segmented {
     background: rgb(255 255 255 / .98);
     border-color: rgb(15 23 42 / .35);
@@ -672,6 +682,7 @@ html[data-glass='off'] .lg-hills {
   .lg-modal,
   .lg-toast,
   .lg-menu,
+  .lg-mobile-menu,
   .lg-input,
   .lg-select,
   .glass-recessed,

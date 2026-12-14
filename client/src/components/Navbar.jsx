@@ -45,7 +45,7 @@ export default function Navbar() {
         <div
           aria-hidden="true"
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-30 bg-slate-950/20 backdrop-blur-[2px] md:hidden"
+          className="fixed inset-0 z-30 bg-slate-950/45 backdrop-blur-xs md:hidden"
         />
       )}
       <header className="fixed top-3 inset-x-0 z-40 px-4 sm:px-6 lg:px-8">
@@ -143,13 +143,13 @@ export default function Navbar() {
           </div>
         </LiquidGlass>
 
-        {/* Collapsible mobile drawer with opaque-frosted menu surface */}
+        {/* Collapsible mobile drawer with solid white surface */}
         {mobileOpen && (
           <div
             id={mobileMenuId}
-            className="md:hidden mt-2 lg-menu rounded-[22px] p-3 flex flex-col gap-2 max-h-[calc(100dvh-6rem)] overflow-y-auto animate-glass-in"
+            className="md:hidden mt-2 bg-white lg-mobile-menu rounded-[22px] p-3.5 flex flex-col gap-2.5 max-h-[calc(100dvh-6rem)] overflow-y-auto animate-glass-in"
           >
-            <nav aria-label={t('primaryNavAria')} className="flex flex-col gap-1">
+            <nav aria-label={t('primaryNavAria')} className="flex flex-col gap-1.5">
               {[
                 { to: '/', end: true, label: t('navMarketplace') },
                 { to: '/prices', label: t('navPriceBoard') },
@@ -163,8 +163,8 @@ export default function Navbar() {
                   className={({ isActive }) =>
                     `min-h-[44px] flex items-center gap-2.5 px-3.5 rounded-xl text-base transition-colors ${
                       isActive
-                        ? 'bg-[#EAF3EC] text-[#14532D] font-semibold border border-[#14532D]/20'
-                        : 'text-[#1F2937] font-medium hover:bg-slate-100/90 border border-transparent'
+                        ? 'bg-[#E8F5EC] text-[#14532D] font-semibold border border-[#14532D]/30 shadow-xs'
+                        : 'bg-slate-50/80 text-[#111827] font-medium hover:bg-slate-100 border border-slate-200/70'
                     }`
                   }
                 >
@@ -172,7 +172,7 @@ export default function Navbar() {
                     <>
                       <span
                         aria-hidden="true"
-                        className={`w-1.5 h-4 rounded-full transition-opacity ${
+                        className={`w-1.5 h-5 rounded-full transition-opacity ${
                           isActive ? 'bg-[#14532D] opacity-100' : 'opacity-0'
                         }`}
                       />
@@ -183,13 +183,13 @@ export default function Navbar() {
               ))}
             </nav>
 
-            <div className="pt-2.5 border-t border-slate-200/80 flex flex-col gap-2">
+            <div className="pt-2.5 border-t border-slate-200 flex flex-col gap-2">
               {isAuthenticated ? (
                 <>
                   <Link
                     to="/dashboard"
                     onClick={() => setMobileOpen(false)}
-                    className="min-h-[44px] flex items-center gap-2 px-4 rounded-xl text-base font-medium bg-[#EAF3EC] border border-[#14532D]/20 text-[#14532D]"
+                    className="min-h-[44px] flex items-center gap-2 px-4 rounded-xl text-base font-semibold bg-[#E8F5EC] border border-[#14532D]/30 text-[#14532D]"
                   >
                     <LayoutDashboard className="w-4 h-4" />
                     <span>{t('navDashboard')}</span>
@@ -197,25 +197,25 @@ export default function Navbar() {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="min-h-[44px] flex items-center gap-2 text-left px-4 rounded-xl text-base font-medium text-[#1F2937] hover:bg-slate-100/90 border border-transparent cursor-pointer"
+                    className="min-h-[44px] flex items-center gap-2 text-left px-4 rounded-xl text-base font-medium bg-slate-50 text-[#111827] hover:bg-slate-100 border border-slate-200 cursor-pointer"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>{t('navLogout')}</span>
                   </button>
                 </>
               ) : (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   <Link
                     to="/login"
                     onClick={() => setMobileOpen(false)}
-                    className="min-h-[44px] flex items-center justify-center px-3 rounded-xl text-base font-medium bg-white border border-slate-200 text-[#111827] hover:bg-slate-50 shadow-xs transition-colors active:scale-[0.98]"
+                    className="min-h-[44px] flex items-center justify-center px-3 rounded-xl text-base font-semibold bg-slate-100 border border-slate-300 text-[#111827] hover:bg-slate-200/80 transition-colors active:scale-[0.98]"
                   >
                     {t('navLoginShort')}
                   </Link>
                   <Link
                     to="/register"
                     onClick={() => setMobileOpen(false)}
-                    className="min-h-[44px] glass-btn-primary flex items-center justify-center px-3 rounded-xl text-base font-medium"
+                    className="min-h-[44px] flex items-center justify-center px-3 rounded-xl text-base font-semibold bg-[#14532D] text-white hover:bg-[#166534] shadow-sm transition-colors active:scale-[0.98]"
                   >
                     {t('navRegister')}
                   </Link>
